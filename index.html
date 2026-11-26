@@ -107,7 +107,6 @@
       white-space: nowrap;
     }
 
-    /* GŁÓWNY OBSZAR GRY */
     .play-area {
       flex: 1;
       display: flex;
@@ -138,7 +137,6 @@
       touch-action: none;
     }
 
-    /* PANEL DOTYKOWY (TRYB PIONOWY - POD TOREM) */
     .pad-group {
       display: none;
       gap: 6px;
@@ -167,30 +165,13 @@
       }
     }
 
-    /* TRYB POZIOMY (LANDSCAPE - KONTROLERY PO BOKACH TORU JAK KONSOLA) */
     @media (pointer: coarse) and (orientation: landscape) {
-      body {
-        padding: 4px 6px;
-      }
-      h1, .controls-hint {
-        display: none;
-      }
-      .top-bar {
-        flex-wrap: nowrap;
-        gap: 5px;
-      }
-      input#shareLink {
-        width: 130px;
-        padding: 4px 6px;
-        font-size: 11px;
-      }
-      button {
-        padding: 4px 8px;
-        font-size: 11px;
-      }
-      .players-bar {
-        height: 20px;
-      }
+      body { padding: 4px 6px; }
+      h1, .controls-hint { display: none; }
+      .top-bar { flex-wrap: nowrap; gap: 5px; }
+      input#shareLink { width: 130px; padding: 4px 6px; font-size: 11px; }
+      button { padding: 4px 8px; font-size: 11px; }
+      .players-bar { height: 20px; }
       .play-area {
         flex-direction: row;
         align-items: stretch;
@@ -210,7 +191,7 @@
       }
       #pedalZone {
         display: flex;
-        flex-direction: column-reverse; /* BOOST na górze, HAMULEC na dole */
+        flex-direction: column-reverse;
         width: 96px;
         flex-shrink: 0;
         order: 3;
@@ -221,11 +202,7 @@
         flex: 1 1 0;
         font-size: 12px;
       }
-      .status {
-        height: 16px;
-        line-height: 16px;
-        font-size: 11px;
-      }
+      .status { height: 16px; line-height: 16px; font-size: 11px; }
     }
 
     .pad-btn {
@@ -250,36 +227,13 @@
       opacity: 0.9;
       margin-top: 2px;
     }
-    .pad-steer {
-      background: #1b263b;
-      color: #00f3ff;
-      border-color: rgba(0, 243, 255, 0.45);
-    }
-    .pad-steer.active {
-      background: #00f3ff;
-      color: #000;
-    }
-    .pad-brake {
-      background: #5c1919;
-      color: #ff8a8a;
-      border-color: rgba(255, 94, 94, 0.5);
-    }
-    .pad-brake.active {
-      background: #e74c3c;
-      color: #fff;
-    }
-    .pad-boost {
-      background: #164a28;
-      color: #6dff8e;
-      border-color: rgba(57, 255, 20, 0.5);
-    }
-    .pad-boost.active {
-      background: #2ecc71;
-      color: #000;
-    }
-    .pad-locked {
-      opacity: 0.4;
-    }
+    .pad-steer { background: #1b263b; color: #00f3ff; border-color: rgba(0, 243, 255, 0.45); }
+    .pad-steer.active { background: #00f3ff; color: #000; }
+    .pad-brake { background: #5c1919; color: #ff8a8a; border-color: rgba(255, 94, 94, 0.5); }
+    .pad-brake.active { background: #e74c3c; color: #fff; }
+    .pad-boost { background: #164a28; color: #6dff8e; border-color: rgba(57, 255, 20, 0.5); }
+    .pad-boost.active { background: #2ecc71; color: #000; }
+    .pad-locked { opacity: 0.4; }
 
     .status {
       height: 20px;
@@ -418,6 +372,11 @@
 
     let players = {};
     let raceRunning = false;
+    let countdownActive = false;
+    let countdownVal = 0;       // 5, 4, 3, 2, 1, 0
+    let goBannerUntil = 0;      // czas wyświetlania opuszczonej flagi przy 0 = START
+    let finishBanner = null;    // { winner: string|null } po zakończeniu wyścigu
+    let countdownInterval = null;
     let loopTimer = null;
     let lastStepTime = 0;
     let targetLaps = 3;
@@ -446,7 +405,264 @@
       ctx.closePath();
     }
 
+    // --- RYSOWANIE SZACHOWNICY NA FLADZIE ---
+    function drawCheckeredCloth(x, y, w, h, wavePhase) {
+      const cols = 6;
+      const rows = 4;
+      const cw = w / cols;
+      const ch = h / rows;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 1, y - 1, w + 2, h + 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const waveY = Math.sin(wavePhase + c * 0.7) * (c * 0.45);
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#14141c';
+          ctx.fillRect(x + c * cw, y + r * ch + waveY, cw + 0.5, ch + 0.5);
+        }
+      }
+      ctx.restore();
+    }
+
+    // --- HOSTESSA (GRID GIRL) Z FLAGĄ STARTU (GÓRA -> DÓŁ) LUB DWOMA FLAGAMI METY ---
+    function drawGridGirl(cx, cy, mode, flagDownRatio = 0) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const t = performance.now() / 160;
+
+      // Długie ciemne włosy (tył)
+      ctx.fillStyle = '#191318';
+      ctx.beginPath();
+      ctx.moveTo(-20, -28);
+      ctx.quadraticCurveTo(-28, 8, -22, 34);
+      ctx.lineTo(22, 34);
+      ctx.quadraticCurveTo(28, 8, 20, -28);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sylwetka w czarnym lakierowanym kombinezonie
+      const suitGrad = ctx.createLinearGradient(-18, -10, 18, 35);
+      suitGrad.addColorStop(0, '#181820');
+      suitGrad.addColorStop(0.5, '#3b3b4a');
+      suitGrad.addColorStop(1, '#121218');
+      ctx.fillStyle = suitGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(-17, -6);
+      ctx.lineTo(17, -6);
+      ctx.lineTo(13, 18);
+      ctx.lineTo(18, 42);
+      ctx.lineTo(-18, 42);
+      ctx.lineTo(-13, 18);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dekolt / zamek kombinezonu
+      ctx.fillStyle = '#f4c7b0';
+      ctx.beginPath();
+      ctx.moveTo(-6, -6);
+      ctx.lineTo(6, -6);
+      ctx.lineTo(0, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Szyja i głowa
+      ctx.fillStyle = '#f4c7b0';
+      ctx.fillRect(-4, -13, 8, 8);
+      ctx.beginPath();
+      ctx.ellipse(0, -25, 13, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Przedziałek i pasma włosów z przodu
+      ctx.fillStyle = '#191318';
+      ctx.beginPath();
+      ctx.arc(0, -28, 15, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-15, -28, 4, 38);
+      ctx.fillRect(11, -28, 4, 38);
+
+      // Oczy i uśmiech
+      ctx.fillStyle = '#221a1a';
+      ctx.beginPath();
+      ctx.arc(-5, -26, 1.7, 0, Math.PI * 2);
+      ctx.arc(5, -26, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#d9385a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -20, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      if (mode === 'start') {
+        // Lewa ręka na biodrze
+        ctx.strokeStyle = '#22222c';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-16, -2);
+        ctx.lineTo(-24, 12);
+        ctx.lineTo(-15, 22);
+        ctx.stroke();
+
+        // Prawa ręka trzymająca drzewce flagi (flagDownRatio: 0 = wysoko w górze, 1 = opuszczona w dół)
+        const baseAngle = -Math.PI * 0.42; // uniesiona w górę
+        const downAngle = Math.PI * 0.35;   // opuszczona na dół przy 0
+        const currentAngle = baseAngle + (downAngle - baseAngle) * flagDownRatio;
+
+        ctx.save();
+        ctx.translate(15, -2);
+        ctx.rotate(currentAngle);
+
+        // Ramię
+        ctx.strokeStyle = '#22222c';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(24, 0);
+        ctx.stroke();
+
+        // Drewniany drzewiec
+        ctx.strokeStyle = '#d4a359';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(18, 6);
+        ctx.lineTo(68, -42);
+        ctx.stroke();
+
+        // Flaga w szachownicę na końcu drzewca
+        ctx.save();
+        ctx.translate(68, -42);
+        ctx.rotate(0.45);
+        drawCheckeredCloth(0, 0, 38, 25, t);
+        ctx.restore();
+
+        ctx.restore();
+      } else if (mode === 'finish') {
+        // Dwie skrzyżowane flagi mety (jak na przesłanym obrazku)
+        // Prawa flaga
+        ctx.save();
+        ctx.translate(-8, 12);
+        ctx.rotate(-0.48);
+        ctx.strokeStyle = '#d4a359';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, 12);
+        ctx.lineTo(54, -44);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(54, -44);
+        ctx.rotate(0.45);
+        drawCheckeredCloth(0, 0, 38, 25, t);
+        ctx.restore();
+        ctx.restore();
+
+        // Lewa flaga
+        ctx.save();
+        ctx.translate(8, 12);
+        ctx.rotate(0.48);
+        ctx.strokeStyle = '#d4a359';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(10, 12);
+        ctx.lineTo(-54, -44);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(-54, -44);
+        ctx.rotate(-0.45);
+        drawCheckeredCloth(-38, 0, 38, 25, t + 1.5);
+        ctx.restore();
+        ctx.restore();
+
+        // Skrzyżowane przedramiona trzymające drzewce
+        ctx.strokeStyle = '#22222c';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-16, -2);
+        ctx.lineTo(4, 14);
+        ctx.moveTo(16, -2);
+        ctx.lineTo(-4, 14);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // --- ŚRODEK STADIONU: ODLICZANIE, META LUB TELEMETRIA ---
     function drawCenterHud(p) {
+      const now = performance.now();
+
+      // 1. ODLICZANIE 5-4-3-2-1-0 Z HOSTESSĄ OPUSZCZAJĄCĄ FLAGĘ
+      if (countdownActive) {
+        drawGridGirl(CX - 75, CY + 6, 'start', 0);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 64px Segoe UI, sans-serif';
+        ctx.fillStyle = countdownVal <= 2 ? '#ff2a6d' : '#f9c80e';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 18;
+        ctx.fillText(String(countdownVal), CX + 55, CY - 4);
+
+        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ccc';
+        ctx.fillText('PRZYGOTUJ SIĘ!', CX + 55, CY + 36);
+        ctx.restore();
+        return;
+      }
+
+      // 2. MOMENT 0 = START! (FLAGA OPUSZCZONA NA DÓŁ PRZEZ 1.2s)
+      if (now < goBannerUntil) {
+        const progress = Math.min(1, 1 - (goBannerUntil - now) / 1200);
+        const dropRatio = Math.min(1, progress * 3.5); // szybkie machnięcie flagą w dół
+        drawGridGirl(CX - 75, CY + 6, 'start', dropRatio);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 44px Segoe UI, sans-serif';
+        ctx.fillStyle = '#39ff14';
+        ctx.shadowColor = '#39ff14';
+        ctx.shadowBlur = 18;
+        ctx.fillText('0 • START!', CX + 65, CY);
+        ctx.restore();
+        return;
+      }
+
+      // 3. META: HOSTESSA Z DWOMA FLAGAMI KOŃCA
+      if (finishBanner) {
+        drawGridGirl(CX - 95, CY + 6, 'finish', 1);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 26px Segoe UI, sans-serif';
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 12;
+        ctx.fillText('META!', CX + 65, CY - 18);
+
+        ctx.shadowBlur = 0;
+        ctx.font = 'bold 17px Segoe UI, sans-serif';
+        ctx.fillStyle = finishBanner.winner ? '#39ff14' : '#ff5e5e';
+        ctx.fillText(
+          finishBanner.winner ? `Wygrywa: ${finishBanner.winner}` : 'Wszyscy rozbici!',
+          CX + 65,
+          CY + 14
+        );
+        ctx.restore();
+        return;
+      }
+
+      // 4. STANDARDOWY HUD W TRAKCIE JAZDY (BOOST / HAMULEC)
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -696,6 +912,7 @@
       localMode = true;
       myId = 'local-player';
       clearInterval(loopTimer);
+      clearInterval(countdownInterval);
 
       players = {
         'local-player': createPlayerObj('local-player', 0, false),
@@ -718,33 +935,79 @@
       broadcastLobby();
     }
 
+    // --- ODLICZANIE 5-4-3-2-1 -> 0 = START ---
     function runRaceSimulation(isNetwork) {
       clearInterval(loopTimer);
+      clearInterval(countdownInterval);
+
       targetLaps = getTargetLaps();
       lapsInput.value = targetLaps;
       lapsInput.disabled = true;
 
+      finishBanner = null;
+      goBannerUntil = 0;
+      raceRunning = false;
+      countdownActive = true;
+      countdownVal = 5;
+
       assignRandomGridPositions(players);
       updatePlayersUI(players, targetLaps);
       updateButtonTelemetry(players[myId]);
-      raceRunning = true;
-      lastStepTime = performance.now();
-      statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA!`;
+      statusText.textContent = `Odliczanie do startu: ${countdownVal}...`;
 
       if (isNetwork) {
-        broadcast({ type: 'start', players, targetLaps });
+        broadcast({ type: 'countdown', players, targetLaps, count: countdownVal });
       }
 
-      loopTimer = setInterval(() => physicsStep(isNetwork), 1000 / 45);
+      // Pętla animacji flagi podczas odliczania (30 fps)
+      loopTimer = setInterval(() => {
+        if (countdownActive) renderScene();
+      }, 1000 / 30);
+
+      countdownInterval = setInterval(() => {
+        countdownVal -= 1;
+
+        if (countdownVal > 0) {
+          statusText.textContent = `Odliczanie do startu: ${countdownVal}...`;
+          if (isNetwork) {
+            broadcast({ type: 'countdown', players, targetLaps, count: countdownVal });
+          }
+        } else {
+          // 0 = START! Flaga opada w dół i motory ruszają
+          clearInterval(countdownInterval);
+          clearInterval(loopTimer);
+
+          countdownActive = false;
+          raceRunning = true;
+          goBannerUntil = performance.now() + 1200;
+          lastStepTime = performance.now();
+
+          // Odświeżenie znaczników czasu początkowego punktu śladu
+          for (const id in players) {
+            players[id].trail = [{ x: players[id].x, y: players[id].y, t: lastStepTime }];
+          }
+
+          statusText.textContent = `0 • START! Wyścig na ${targetLaps} okrążenia!`;
+          if (isNetwork) {
+            broadcast({ type: 'start', players, targetLaps });
+          }
+
+          loopTimer = setInterval(() => physicsStep(isNetwork), 1000 / 45);
+        }
+      }, 1000);
     }
 
     function finishRace(winnerName, reasonText, isNetwork) {
       raceRunning = false;
+      countdownActive = false;
+      goBannerUntil = 0;
       clearInterval(loopTimer);
+      clearInterval(countdownInterval);
+
       lapsInput.disabled = false;
+      finishBanner = { winner: winnerName };
       updatePlayersUI(players, targetLaps);
       updateButtonTelemetry(players[myId]);
-      renderScene();
 
       if (isNetwork && isHost) {
         startBtn.style.display = 'inline-block';
@@ -752,12 +1015,20 @@
       }
 
       statusText.textContent = winnerName
-        ? `Koniec (${reasonText})! Wygrywa: ${winnerName}`
+        ? `META (${reasonText})! Wygrywa: ${winnerName}`
         : 'Wszyscy rozbici przed metą!';
 
       if (isNetwork) {
         broadcast({ type: 'gameOver', winner: winnerName, reason: reasonText });
       }
+
+      // Animacja powiewających flag mety przez 5 sekund po finiszu
+      let animFrames = 0;
+      loopTimer = setInterval(() => {
+        renderScene();
+        animFrames++;
+        if (animFrames > 150) clearInterval(loopTimer);
+      }, 1000 / 30);
     }
 
     function physicsStep(isNetwork) {
@@ -987,7 +1258,9 @@
           conn.on('open', () => {
             if (localMode) {
               clearInterval(loopTimer);
+              clearInterval(countdownInterval);
               raceRunning = false;
+              countdownActive = false;
               restoreOnlineLobbyAfterLocal();
             }
             const currentCount = Object.keys(players).length;
@@ -1046,13 +1319,32 @@
               lapsInput.value = targetLaps;
               updatePlayersUI(data.players, targetLaps);
               statusText.textContent = `Pokój [${roomParam}] • Gracze: ${Object.keys(data.players).length}/8 (${targetLaps} okr.)`;
-            } else if (data.type === 'start') {
+            } else if (data.type === 'countdown') {
+              clearInterval(loopTimer);
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
+              finishBanner = null;
+              goBannerUntil = 0;
+              raceRunning = false;
+              countdownActive = true;
+              countdownVal = data.count;
+              players = data.players;
+              updatePlayersUI(players, targetLaps);
+              if (players[myId]) updateButtonTelemetry(players[myId]);
+              statusText.textContent = `Odliczanie do startu: ${countdownVal}...`;
+              loopTimer = setInterval(() => {
+                if (countdownActive) renderScene();
+              }, 1000 / 30);
+            } else if (data.type === 'start') {
+              clearInterval(loopTimer);
+              targetLaps = data.targetLaps || 3;
+              lapsInput.value = targetLaps;
+              countdownActive = false;
               raceRunning = true;
+              goBannerUntil = performance.now() + 1200;
               updatePlayersUI(data.players, targetLaps);
               if (data.players[myId]) updateButtonTelemetry(data.players[myId]);
-              statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA!`;
+              statusText.textContent = `0 • START! Wyścig na ${targetLaps} okrążenia!`;
             } else if (data.type === 'state') {
               renderScene(data.snapshot);
               if (data.snapshot[myId]) updateButtonTelemetry(data.snapshot[myId]);
@@ -1061,9 +1353,18 @@
               }
             } else if (data.type === 'gameOver') {
               raceRunning = false;
+              countdownActive = false;
+              goBannerUntil = 0;
+              finishBanner = { winner: data.winner };
               statusText.textContent = data.winner
-                ? `Koniec (${data.reason})! Wygrywa: ${data.winner}`
+                ? `META (${data.reason})! Wygrywa: ${data.winner}`
                 : 'Wszyscy rozbici przed metą!';
+              let animFrames = 0;
+              loopTimer = setInterval(() => {
+                renderScene();
+                animFrames++;
+                if (animFrames > 150) clearInterval(loopTimer);
+              }, 1000 / 30);
             }
           });
 
@@ -1107,7 +1408,6 @@
       }
     }
 
-    // Obsługa lewego kciuka (działa zarówno dla układu poziomego obok siebie, jak i pionowego jeden nad drugim)
     function handleSteerTouches(e) {
       e.preventDefault();
       const leftRect = btnLeft.getBoundingClientRect();
@@ -1155,7 +1455,7 @@
       if (e.code === 'KeyD' || e.code === 'ArrowRight') { keyState.right = true; syncMyControls(); }
       if (e.code === 'KeyW' || e.code === 'ArrowUp') { keyState.boost = true; syncMyControls(); }
       if (e.code === 'KeyS' || e.code === 'ArrowDown') { keyState.brake = true; syncMyControls(); }
-      if (e.code === 'Space' && !raceRunning) {
+      if (e.code === 'Space' && !raceRunning && !countdownActive) {
         e.preventDefault();
         if (localMode) startLocalDemo();
         else if (isHost && hostPeerId) runRaceSimulation(true);

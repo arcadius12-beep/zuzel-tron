@@ -6,24 +6,31 @@
   <title>ŻUŻEL // TRON 8P</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    body {
+    html, body {
       margin: 0;
-      padding: 8px;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
       background: #0b0b12;
       color: #fff;
       font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    body {
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
-      overflow-x: hidden;
+      justify-content: space-between;
     }
     h1 {
-      margin: 2px 0 6px;
-      font-size: 20px;
+      margin: 0;
+      font-size: 18px;
+      line-height: 22px;
       letter-spacing: 2px;
       color: #00f3ff;
       text-shadow: 0 0 12px rgba(0, 243, 255, 0.6);
+      flex-shrink: 0;
     }
     .top-bar {
       display: flex;
@@ -31,48 +38,48 @@
       justify-content: center;
       align-items: center;
       gap: 6px;
-      margin-bottom: 6px;
       max-width: 940px;
       width: 100%;
+      flex-shrink: 0;
     }
     .laps-box {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: #141424;
       border: 1px solid #444;
-      padding: 5px 10px;
+      padding: 4px 8px;
       border-radius: 5px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       color: #ddd;
     }
     input#lapsInput {
-      width: 46px;
+      width: 42px;
       background: #0b0b12;
       border: 1px solid #00f3ff;
       color: #00f3ff;
       border-radius: 4px;
-      padding: 2px 4px;
+      padding: 2px;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 13px;
       text-align: center;
     }
     input#shareLink {
       background: #141424;
       border: 1px solid #00f3ff;
       color: #00f3ff;
-      padding: 7px 10px;
+      padding: 5px 8px;
       border-radius: 5px;
       font-size: 12px;
-      width: 200px;
+      width: 170px;
     }
     button {
-      padding: 7px 12px;
+      padding: 6px 10px;
       border: none;
       border-radius: 5px;
       font-weight: bold;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
       transition: 0.1s;
     }
@@ -82,58 +89,83 @@
     .btn-local:hover { background: #ff578c; }
     .btn-start { background: #00f3ff; color: #000; display: none; }
     .btn-start:hover { background: #66f8ff; }
+
     .players-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 5px;
-      margin-bottom: 6px;
-      min-height: 24px;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      overflow: hidden;
+      flex-shrink: 0;
     }
     .badge {
-      padding: 3px 9px;
-      border-radius: 12px;
+      padding: 2px 8px;
+      border-radius: 10px;
       font-size: 11px;
       font-weight: bold;
       color: #000;
+      white-space: nowrap;
     }
+
+    /* STAŁA WYSOKOŚĆ TELEMETRII - ZERO SKAKANIA EKRANU */
     .telemetry-bar {
       display: flex;
-      flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
-      font-size: 12px;
-      font-weight: bold;
+      height: 26px;
+      width: 100%;
+      max-width: 900px;
+      flex-shrink: 0;
     }
     .tele-box {
+      flex: 1;
+      max-width: 240px;
+      height: 24px;
+      line-height: 22px;
+      text-align: center;
       background: #141424;
       border: 1px solid #333;
-      padding: 3px 10px;
-      border-radius: 6px;
+      padding: 0 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .tele-boost { color: #39ff14; border-color: rgba(57, 255, 20, 0.35); }
     .tele-brake { color: #ff5e5e; border-color: rgba(255, 94, 94, 0.35); }
     .tele-locked { opacity: 0.45; }
+
+    .canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+    }
     canvas {
       border: 2px solid #333;
       border-radius: 8px;
-      box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
       background: #15151e;
       max-width: 96vw;
-      max-height: 56vh;
+      max-height: 100%;
+      object-fit: contain;
       touch-action: none;
     }
 
-    /* PANEL DOTYKOWY POD DWA KCIUKI (ANDROID / iOS) */
+    /* PANEL DOTYKOWY POD DWA KCIUKI - RÓWNE PRZYCISKI */
     .mobile-gamepad {
       display: none;
       width: 96vw;
       max-width: 900px;
-      justify-content: space-between;
-      align-items: stretch;
-      gap: 12px;
-      margin-top: 10px;
+      height: 62px;
+      gap: 10px;
+      flex-shrink: 0;
       touch-action: none;
     }
     @media (pointer: coarse) {
@@ -141,21 +173,23 @@
     }
     .pad-group {
       display: flex;
-      gap: 8px;
-      flex: 1;
+      gap: 6px;
+      flex: 1 1 0;
     }
     .pad-btn {
-      flex: 1;
-      min-height: 64px;
-      border-radius: 12px;
-      font-size: 16px;
+      flex: 1 1 0;
+      width: 0;
+      height: 62px;
+      padding: 0 2px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 800;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      letter-spacing: 0.5px;
       border: 2px solid rgba(255,255,255,0.18);
+      white-space: nowrap;
       touch-action: none;
     }
     .pad-btn small {
@@ -172,7 +206,6 @@
     .pad-steer.active {
       background: #00f3ff;
       color: #000;
-      transform: scale(0.97);
     }
     .pad-brake {
       background: #5c1919;
@@ -182,7 +215,6 @@
     .pad-brake.active {
       background: #e74c3c;
       color: #fff;
-      transform: scale(0.97);
     }
     .pad-boost {
       background: #164a28;
@@ -192,27 +224,37 @@
     .pad-boost.active {
       background: #2ecc71;
       color: #000;
-      transform: scale(0.97);
     }
 
     .status {
-      margin-top: 8px;
-      font-size: 13px;
+      height: 20px;
+      line-height: 20px;
+      font-size: 12px;
       color: #ddd;
       text-align: center;
       font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 96vw;
+      flex-shrink: 0;
     }
     .controls-hint {
-      margin-top: 4px;
+      height: 16px;
+      line-height: 16px;
       font-size: 11px;
       color: #777;
       text-align: center;
+      flex-shrink: 0;
+    }
+    @media (pointer: coarse) {
+      .controls-hint { display: none; }
     }
     .controls-hint kbd {
       background: #222233;
       border: 1px solid #444;
       border-radius: 3px;
-      padding: 1px 4px;
+      padding: 0 4px;
       color: #00f3ff;
       font-family: monospace;
     }
@@ -224,39 +266,40 @@
 
   <div class="top-bar">
     <div class="laps-box">
-      <label for="lapsInput">Okrążenia:</label>
+      <label for="lapsInput">Okr.:</label>
       <input id="lapsInput" type="number" min="1" max="20" value="3">
     </div>
-    <button id="localBtn" class="btn-local">GRA LOKALNA (TY vs 3 BOTY)</button>
-    <input id="shareLink" readonly placeholder="Generowanie linku pokoju...">
-    <button id="copyBtn" class="btn-copy">Kopiuj link</button>
+    <button id="localBtn" class="btn-local">GRA LOKALNA</button>
+    <input id="shareLink" readonly placeholder="Link pokoju...">
+    <button id="copyBtn" class="btn-copy">Kopiuj</button>
     <button id="startBtn" class="btn-start">START ONLINE</button>
   </div>
 
   <div id="playersBar" class="players-bar"></div>
 
   <div class="telemetry-bar">
-    <div id="boostTele" class="tele-box tele-boost">Boost [W]: 5.0s (użyto łącznie: 0.0s)</div>
-    <div id="brakeTele" class="tele-box tele-brake">Hamulec [S]: 5.0s (użyto łącznie: 0.0s)</div>
+    <div id="boostTele" class="tele-box tele-boost">Boost: 5.0s (∑ 0.0s)</div>
+    <div id="brakeTele" class="tele-box tele-brake">Hamulec: 5.0s (∑ 0.0s)</div>
   </div>
 
-  <canvas id="gameCanvas" width="900" height="540"></canvas>
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas" width="900" height="540"></canvas>
+  </div>
 
-  <!-- KONTROLER POD DWA KCIUKI NA TELEFON / TABLET -->
   <div class="mobile-gamepad">
     <div id="steerZone" class="pad-group">
       <button id="btnLeft" type="button" class="pad-btn pad-steer">◀ LEWO</button>
       <button id="btnRight" type="button" class="pad-btn pad-steer">PRAWO ▶</button>
     </div>
     <div class="pad-group">
-      <button id="touchBrake" type="button" class="pad-btn pad-brake">HAMULEC<small>-50% (1x/okr.)</small></button>
-      <button id="touchBoost" type="button" class="pad-btn pad-boost">BOOST<small>+33% (1x/okr.)</small></button>
+      <button id="touchBrake" type="button" class="pad-btn pad-brake">HAMULEC<small>-50%</small></button>
+      <button id="touchBoost" type="button" class="pad-btn pad-boost">BOOST<small>+33%</small></button>
     </div>
   </div>
 
   <div id="statusText" class="status">Inicjalizacja sieci...</div>
   <div class="controls-hint">
-    PC: Gaz <kbd>W</kbd>/<kbd>↑</kbd> | Hamulec <kbd>S</kbd>/<kbd>↓</kbd> | Lewo <kbd>A</kbd>/<kbd>←</kbd> | Prawo <kbd>D</kbd>/<kbd>→</kbd> | Restart <kbd>Spacja</kbd>
+    Gaz <kbd>W</kbd>/<kbd>↑</kbd> | Hamulec <kbd>S</kbd>/<kbd>↓</kbd> | Lewo <kbd>A</kbd>/<kbd>←</kbd> | Prawo <kbd>D</kbd>/<kbd>→</kbd> | Restart <kbd>Spacja</kbd>
   </div>
 
   <script>
@@ -426,9 +469,9 @@
         badge.style.background = p.color;
         if (!p.alive && raceRunning) badge.style.opacity = '0.45';
 
-        const baseName = p.isBot ? `BOT ${i}` : (p.id === myId ? `${p.colorName} (TY)` : `G${i + 1}: ${p.colorName}`);
+        const baseName = p.isBot ? `BOT ${i}` : (p.id === myId ? `${p.colorName} (TY)` : `G${i + 1}`);
         const currentLapDisplay = Math.min((p.laps || 0) + 1, lapsTotal);
-        const lapText = p.alive ? ` • Okr. ${currentLapDisplay}/${lapsTotal}` : ' • X';
+        const lapText = p.alive ? ` ${currentLapDisplay}/${lapsTotal}` : ' X';
         badge.textContent = baseName + lapText;
         playersBar.appendChild(badge);
       });
@@ -436,11 +479,11 @@
 
     function updateTelemetryUI(p) {
       if (!p) return;
-      const bStateText = p.boostLocked ? 'ZUŻYTE (reset na mecie)' : `${p.boostLeft.toFixed(1)}s`;
-      const brStateText = p.brakeLocked ? 'ZUŻYTE (reset na mecie)' : `${p.brakeLeft.toFixed(1)}s`;
+      const bStateText = p.boostLocked ? 'ZUŻYTE' : `${p.boostLeft.toFixed(1)}s`;
+      const brStateText = p.brakeLocked ? 'ZUŻYTE' : `${p.brakeLeft.toFixed(1)}s`;
 
-      boostTele.textContent = `Boost: ${bStateText} | łącznie: ${p.boostUsedTotal.toFixed(1)}s`;
-      brakeTele.textContent = `Hamulec: ${brStateText} | łącznie: ${p.brakeUsedTotal.toFixed(1)}s`;
+      boostTele.textContent = `Boost: ${bStateText} (∑ ${p.boostUsedTotal.toFixed(1)}s)`;
+      brakeTele.textContent = `Hamulec: ${brStateText} (∑ ${p.brakeUsedTotal.toFixed(1)}s)`;
 
       boostTele.classList.toggle('tele-locked', p.boostLocked);
       brakeTele.classList.toggle('tele-locked', p.brakeLocked);
@@ -625,11 +668,11 @@
 
       if (isNetwork && isHost) {
         startBtn.style.display = 'inline-block';
-        startBtn.textContent = 'NOWY WYŚCIG ONLINE';
+        startBtn.textContent = 'NOWY WYŚCIG';
       }
 
       statusText.textContent = winnerName
-        ? `Koniec wyścigu (${reasonText})! Wygrywa: ${winnerName}.`
+        ? `Koniec (${reasonText})! Wygrywa: ${winnerName}`
         : 'Wszyscy rozbici przed metą!';
 
       if (isNetwork) {
@@ -717,7 +760,7 @@
             p.trail.push({ x: p.x, y: p.y, t: now });
             renderScene();
             const winnerName = p.isBot ? `BOT (${p.colorName})` : p.colorName;
-            finishRace(winnerName, `ukończono ${targetLaps} okr.`, isNetwork);
+            finishRace(winnerName, `${targetLaps} okr.`, isNetwork);
             return;
           }
         }
@@ -838,7 +881,7 @@
       const count = Object.keys(players).length;
       updatePlayersUI(players, getTargetLaps());
       broadcast({ type: 'lobby', players, targetLaps: getTargetLaps() });
-      statusText.textContent = `Pokój [${hostPeerId}] • W pokoju: ${count}/8 graczy.`;
+      statusText.textContent = `Pokój [${hostPeerId}] • Gracze: ${count}/8`;
     }
 
     function initPeerOnline() {
@@ -909,7 +952,7 @@
 
         peer.on('open', id => {
           myId = id;
-          statusText.textContent = `Łączenie z pokojem [${roomParam}]...`;
+          statusText.textContent = `Łączenie z [${roomParam}]...`;
           hostConn = peer.connect(roomParam, { reliable: true });
 
           hostConn.on('open', () => {
@@ -918,12 +961,12 @@
 
           hostConn.on('data', data => {
             if (data.type === 'full') {
-              statusText.textContent = 'Pokój jest pełny (maks. 8 graczy).';
+              statusText.textContent = 'Pokój jest pełny (8/8).';
             } else if (data.type === 'lobby') {
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
               updatePlayersUI(data.players, targetLaps);
-              statusText.textContent = `Pokój [${roomParam}] • W pokoju: ${Object.keys(data.players).length}/8 graczy (dystans: ${targetLaps} okr.).`;
+              statusText.textContent = `Pokój [${roomParam}] • Gracze: ${Object.keys(data.players).length}/8 (${targetLaps} okr.)`;
             } else if (data.type === 'start') {
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
@@ -940,23 +983,22 @@
             } else if (data.type === 'gameOver') {
               raceRunning = false;
               statusText.textContent = data.winner
-                ? `Koniec wyścigu (${data.reason})! Wygrywa: ${data.winner}`
+                ? `Koniec (${data.reason})! Wygrywa: ${data.winner}`
                 : 'Wszyscy rozbici przed metą!';
             }
           });
 
           hostConn.on('close', () => {
-            statusText.textContent = 'Host rozłączył się lub zamknął pokój.';
+            statusText.textContent = 'Host zamknął pokój.';
           });
         });
 
         peer.on('error', err => {
-          statusText.textContent = `Nie udało się połączyć z pokojem [${roomParam}] (${err.type}).`;
+          statusText.textContent = `Błąd połączenia z [${roomParam}] (${err.type}).`;
         });
       }
     }
 
-    // --- KLAWIATURA + ERGONOMICZNY MULTI-TOUCH NA ANDROID / iOS ---
     const keyState = { left: false, right: false, boost: false, brake: false };
     const btnLeft = document.getElementById('btnLeft');
     const btnRight = document.getElementById('btnRight');
@@ -986,7 +1028,6 @@
       }
     }
 
-    // Płynna obsługa lewego kciuka (można przesuwać palec między LEWO a PRAWO bez odrywania)
     function handleSteerTouches(e) {
       e.preventDefault();
       const rect = steerZone.getBoundingClientRect();
@@ -1015,7 +1056,6 @@
     steerZone.addEventListener('touchend', handleSteerTouches, { passive: false });
     steerZone.addEventListener('touchcancel', handleSteerTouches, { passive: false });
 
-    // Niezależny prawy kciuk dla BOOST i HAMULEC
     touchBoostBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.boost = true; syncMyControls(); }, { passive: false });
     touchBoostBtn.addEventListener('touchend', e => { e.preventDefault(); keyState.boost = false; syncMyControls(); }, { passive: false });
     touchBoostBtn.addEventListener('touchcancel', () => { keyState.boost = false; syncMyControls(); });
@@ -1024,7 +1064,6 @@
     touchBrakeBtn.addEventListener('touchend', e => { e.preventDefault(); keyState.brake = false; syncMyControls(); }, { passive: false });
     touchBrakeBtn.addEventListener('touchcancel', () => { keyState.brake = false; syncMyControls(); });
 
-    // Klawiatura PC
     window.addEventListener('keydown', e => {
       if (document.activeElement === lapsInput) return;
 
@@ -1064,7 +1103,7 @@
       if (!shareLinkInput.value) return;
       shareLinkInput.select();
       navigator.clipboard.writeText(shareLinkInput.value);
-      statusText.textContent = 'Skopiowano aktualny link pokoju do schowka!';
+      statusText.textContent = 'Skopiowano link pokoju!';
     });
 
     drawTrack();
@@ -1075,7 +1114,7 @@
       peerScript.onload = initPeerOnline;
       document.body.appendChild(peerScript);
     } else {
-      shareLinkInput.placeholder = 'Dostępne po wrzuceniu na GitHub Pages';
+      shareLinkInput.placeholder = 'Dostępne na GitHub Pages';
       statusText.textContent = 'Tryb lokalny: kliknij „GRA LOKALNA”.';
     }
   </script>

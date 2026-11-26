@@ -86,6 +86,17 @@
     .btn-copy { background: #252540; color: #fff; border: 1px solid #444; }
     .btn-local { background: #ff2a6d; color: #fff; }
     .btn-start { background: #00f3ff; color: #000; display: none; }
+    .btn-ready {
+      background: #39ff14;
+      color: #000;
+      display: none;
+      box-shadow: 0 0 12px rgba(57, 255, 20, 0.55);
+      animation: pulseReady 1.2s infinite;
+    }
+    @keyframes pulseReady {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
 
     .players-bar {
       display: flex;
@@ -281,7 +292,8 @@
     <button id="localBtn" class="btn-local">GRA LOKALNA</button>
     <input id="shareLink" readonly placeholder="Link pokoju...">
     <button id="copyBtn" class="btn-copy">Kopiuj</button>
-    <button id="startBtn" class="btn-start">START ONLINE</button>
+    <button id="readyBtn" class="btn-ready">POTWIERDZAM GOTOWOŚĆ ✓</button>
+    <button id="startBtn" class="btn-start">NOWY WYŚCIG</button>
   </div>
 
   <div id="playersBar" class="players-bar"></div>
@@ -351,6 +363,7 @@
     const statusText = document.getElementById('statusText');
     const playersBar = document.getElementById('playersBar');
     const startBtn = document.getElementById('startBtn');
+    const readyBtn = document.getElementById('readyBtn');
     const localBtn = document.getElementById('localBtn');
     const copyBtn = document.getElementById('copyBtn');
     const shareLinkInput = document.getElementById('shareLink');
@@ -372,10 +385,11 @@
 
     let players = {};
     let raceRunning = false;
+    let readyCheckActive = false; // Oczekiwanie na potwierdzenie wszystkich graczy z linku
     let countdownActive = false;
-    let countdownVal = 0;       // 5, 4, 3, 2, 1, 0
-    let goBannerUntil = 0;      // czas wyświetlania opuszczonej flagi przy 0 = START
-    let finishBanner = null;    // { winner: string|null } po zakończeniu wyścigu
+    let countdownVal = 0;
+    let goBannerUntil = 0;
+    let finishBanner = null;
     let countdownInterval = null;
     let loopTimer = null;
     let lastStepTime = 0;
@@ -429,13 +443,12 @@
       ctx.restore();
     }
 
-    // --- HOSTESSA (GRID GIRL) Z FLAGĄ STARTU (GÓRA -> DÓŁ) LUB DWOMA FLAGAMI METY ---
+    // --- HOSTESSA Z FLAGĄ STARTU LUB DWOMA FLAGAMI METY ---
     function drawGridGirl(cx, cy, mode, flagDownRatio = 0) {
       ctx.save();
       ctx.translate(cx, cy);
       const t = performance.now() / 160;
 
-      // Długie ciemne włosy (tył)
       ctx.fillStyle = '#191318';
       ctx.beginPath();
       ctx.moveTo(-20, -28);
@@ -445,7 +458,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Sylwetka w czarnym lakierowanym kombinezonie
       const suitGrad = ctx.createLinearGradient(-18, -10, 18, 35);
       suitGrad.addColorStop(0, '#181820');
       suitGrad.addColorStop(0.5, '#3b3b4a');
@@ -462,7 +474,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Dekolt / zamek kombinezonu
       ctx.fillStyle = '#f4c7b0';
       ctx.beginPath();
       ctx.moveTo(-6, -6);
@@ -471,14 +482,12 @@
       ctx.closePath();
       ctx.fill();
 
-      // Szyja i głowa
       ctx.fillStyle = '#f4c7b0';
       ctx.fillRect(-4, -13, 8, 8);
       ctx.beginPath();
       ctx.ellipse(0, -25, 13, 16, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Przedziałek i pasma włosów z przodu
       ctx.fillStyle = '#191318';
       ctx.beginPath();
       ctx.arc(0, -28, 15, Math.PI, Math.PI * 2);
@@ -486,7 +495,6 @@
       ctx.fillRect(-15, -28, 4, 38);
       ctx.fillRect(11, -28, 4, 38);
 
-      // Oczy i uśmiech
       ctx.fillStyle = '#221a1a';
       ctx.beginPath();
       ctx.arc(-5, -26, 1.7, 0, Math.PI * 2);
@@ -500,7 +508,6 @@
       ctx.stroke();
 
       if (mode === 'start') {
-        // Lewa ręka na biodrze
         ctx.strokeStyle = '#22222c';
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
@@ -510,16 +517,14 @@
         ctx.lineTo(-15, 22);
         ctx.stroke();
 
-        // Prawa ręka trzymająca drzewce flagi (flagDownRatio: 0 = wysoko w górze, 1 = opuszczona w dół)
-        const baseAngle = -Math.PI * 0.42; // uniesiona w górę
-        const downAngle = Math.PI * 0.35;   // opuszczona na dół przy 0
+        const baseAngle = -Math.PI * 0.42;
+        const downAngle = Math.PI * 0.35;
         const currentAngle = baseAngle + (downAngle - baseAngle) * flagDownRatio;
 
         ctx.save();
         ctx.translate(15, -2);
         ctx.rotate(currentAngle);
 
-        // Ramię
         ctx.strokeStyle = '#22222c';
         ctx.lineWidth = 6;
         ctx.beginPath();
@@ -527,7 +532,6 @@
         ctx.lineTo(24, 0);
         ctx.stroke();
 
-        // Drewniany drzewiec
         ctx.strokeStyle = '#d4a359';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
@@ -535,7 +539,6 @@
         ctx.lineTo(68, -42);
         ctx.stroke();
 
-        // Flaga w szachownicę na końcu drzewca
         ctx.save();
         ctx.translate(68, -42);
         ctx.rotate(0.45);
@@ -544,8 +547,6 @@
 
         ctx.restore();
       } else if (mode === 'finish') {
-        // Dwie skrzyżowane flagi mety (jak na przesłanym obrazku)
-        // Prawa flaga
         ctx.save();
         ctx.translate(-8, 12);
         ctx.rotate(-0.48);
@@ -562,7 +563,6 @@
         ctx.restore();
         ctx.restore();
 
-        // Lewa flaga
         ctx.save();
         ctx.translate(8, 12);
         ctx.rotate(0.48);
@@ -579,7 +579,6 @@
         ctx.restore();
         ctx.restore();
 
-        // Skrzyżowane przedramiona trzymające drzewce
         ctx.strokeStyle = '#22222c';
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
@@ -594,11 +593,69 @@
       ctx.restore();
     }
 
-    // --- ŚRODEK STADIONU: ODLICZANIE, META LUB TELEMETRIA ---
-    function drawCenterHud(p) {
+    // --- LISTA POTWIERDZENIA GOTOWOŚCI NA ŚRODKU STADIONU ---
+    function drawReadyRoster(playerMap) {
+      const list = Object.values(playerMap);
+      const readyCount = list.filter(p => p.ready).length;
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.font = 'bold 14px Segoe UI, sans-serif';
+      ctx.fillStyle = '#00f3ff';
+      ctx.fillText(`GOTOWOŚĆ GRACZY (${readyCount}/${list.length})`, CX, CY - 66);
+
+      // Układ 2 kolumny x max 4 wiersze, żeby zmieścić do 8 graczy w wyspie stadionu
+      const colOffset = 108;
+      const startY = CY - 38;
+      const rowH = 26;
+
+      list.forEach((p, idx) => {
+        const col = idx < 4 ? -1 : 1;
+        const row = idx % 4;
+        const x = CX + col * colOffset;
+        const y = startY + row * rowH;
+
+        // Kropka koloru gracza
+        ctx.beginPath();
+        ctx.arc(x - 86, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+
+        // Nazwa gracza
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        const label = p.id === myId ? `${p.colorName} (TY)` : `G${idx + 1} (${p.colorName})`;
+        ctx.fillText(label, x - 76, y);
+
+        // Status: POTWIERDZIŁ vs DOŁĄCZYŁ
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 11px Segoe UI, sans-serif';
+        if (p.ready) {
+          ctx.fillStyle = '#39ff14';
+          ctx.fillText('POTWIERDZIŁ ✓', x + 92, y);
+        } else {
+          ctx.fillStyle = '#f9c80e';
+          ctx.fillText('DOŁĄCZYŁ...', x + 92, y);
+        }
+      });
+
+      ctx.restore();
+    }
+
+    // --- ŚRODEK STADIONU ---
+    function drawCenterHud(p, playerMap) {
       const now = performance.now();
 
-      // 1. ODLICZANIE 5-4-3-2-1-0 Z HOSTESSĄ OPUSZCZAJĄCĄ FLAGĘ
+      // 0. POCZEKALNIA POTWIERDZANIA GOTOWOŚCI PRZED ODLICZANIEM
+      if (readyCheckActive) {
+        drawReadyRoster(playerMap);
+        return;
+      }
+
+      // 1. ODLICZANIE 5-4-3-2-1 Z HOSTESSĄ
       if (countdownActive) {
         drawGridGirl(CX - 75, CY + 6, 'start', 0);
 
@@ -619,10 +676,10 @@
         return;
       }
 
-      // 2. MOMENT 0 = START! (FLAGA OPUSZCZONA NA DÓŁ PRZEZ 1.2s)
+      // 2. MOMENT 0 = START! (FLAGA OPUSZCZONA W DÓŁ)
       if (now < goBannerUntil) {
         const progress = Math.min(1, 1 - (goBannerUntil - now) / 1200);
-        const dropRatio = Math.min(1, progress * 3.5); // szybkie machnięcie flagą w dół
+        const dropRatio = Math.min(1, progress * 3.5);
         drawGridGirl(CX - 75, CY + 6, 'start', dropRatio);
 
         ctx.save();
@@ -662,7 +719,7 @@
         return;
       }
 
-      // 4. STANDARDOWY HUD W TRAKCIE JAZDY (BOOST / HAMULEC)
+      // 4. TELEMETRIA BOOST / HAMULEC W TRAKCIE JAZDY
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -692,7 +749,7 @@
       ctx.restore();
     }
 
-    function drawTrack(hudPlayer = null) {
+    function drawTrack(hudPlayer = null, playerMap = players) {
       ctx.fillStyle = '#0b0b12';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
@@ -736,7 +793,7 @@
       ctx.fillStyle = '#0b0b12';
       ctx.fill();
 
-      drawCenterHud(hudPlayer);
+      drawCenterHud(hudPlayer, playerMap);
 
       const startX = CX;
       const topY = CY + INNER_R;
@@ -769,9 +826,14 @@
         if (!p.alive && raceRunning) badge.style.opacity = '0.45';
 
         const baseName = p.isBot ? `BOT ${i}` : (p.id === myId ? `${p.colorName} (TY)` : `G${i + 1}`);
-        const currentLapDisplay = Math.min((p.laps || 0) + 1, lapsTotal);
-        const lapText = p.alive ? ` ${currentLapDisplay}/${lapsTotal}` : ' X';
-        badge.textContent = baseName + lapText;
+        let suffix = '';
+        if (readyCheckActive) {
+          suffix = p.ready ? ' ✓' : ' ...';
+        } else {
+          const currentLapDisplay = Math.min((p.laps || 0) + 1, lapsTotal);
+          suffix = p.alive ? ` ${currentLapDisplay}/${lapsTotal}` : ' X';
+        }
+        badge.textContent = baseName + suffix;
         playersBar.appendChild(badge);
       });
     }
@@ -795,6 +857,7 @@
         y: CY + INNER_R + 20,
         angle: 0,
         alive: true,
+        ready: isBot ? true : false,
         steer: 0,
         throttle: 0,
         laps: 0,
@@ -908,6 +971,7 @@
       return { steer, throttle };
     }
 
+    // --- TRYB LOKALNY (OD RAZU ODLICZANIE BEZ CZEKANIA NA BOTY) ---
     function startLocalDemo() {
       localMode = true;
       myId = 'local-player';
@@ -921,12 +985,14 @@
         'bot-3': createPlayerObj('bot-3', 3, true)
       };
 
-      runRaceSimulation(false);
+      beginCountdown(false);
     }
 
     function restoreOnlineLobbyAfterLocal() {
       localMode = false;
       myId = hostPeerId;
+      readyCheckActive = false;
+      readyBtn.style.display = 'none';
       players = {};
       players[myId] = createPlayerObj(myId, 0, false);
       clientConns.forEach((c, i) => {
@@ -935,8 +1001,9 @@
       broadcastLobby();
     }
 
-    // --- ODLICZANIE 5-4-3-2-1 -> 0 = START ---
-    function runRaceSimulation(isNetwork) {
+    // --- ETAP 1 ONLINE: WEZWANIE DO POTWIERDZENIA GOTOWOŚCI WSZYSTKICH GRACZY ---
+    function hostInitiateReadyCheck() {
+      if (!isHost) return;
       clearInterval(loopTimer);
       clearInterval(countdownInterval);
 
@@ -947,19 +1014,105 @@
       finishBanner = null;
       goBannerUntil = 0;
       raceRunning = false;
+      countdownActive = false;
+      readyCheckActive = true;
+
+      for (const id in players) {
+        players[id].ready = false;
+      }
+
+      assignRandomGridPositions(players);
+      updateReadyStateUI();
+      broadcast({ type: 'readyCheck', players, targetLaps });
+      renderScene();
+    }
+
+    function updateReadyStateUI() {
+      const list = Object.values(players);
+      const readyCount = list.filter(p => p.ready).length;
+      const me = players[myId];
+
+      updatePlayersUI(players, targetLaps);
+
+      if (readyCheckActive) {
+        if (me && !me.ready) {
+          readyBtn.style.display = 'inline-block';
+          readyBtn.textContent = 'POTWIERDZAM GOTOWOŚĆ ✓';
+        } else {
+          readyBtn.style.display = 'none';
+        }
+
+        if (isHost) {
+          startBtn.style.display = 'inline-block';
+          startBtn.textContent = 'WYMUSZENIE STARTU';
+        }
+
+        statusText.textContent = `Czekamy na potwierdzenie: ${readyCount}/${list.length} gotowych...`;
+      } else {
+        readyBtn.style.display = 'none';
+      }
+    }
+
+    function confirmMyReadiness() {
+      if (!readyCheckActive) return;
+
+      if (isHost) {
+        if (players[myId]) {
+          players[myId].ready = true;
+        }
+        checkAllReadyAndProceed();
+      } else if (hostConn && hostConn.open) {
+        readyBtn.style.display = 'none';
+        statusText.textContent = 'Potwierdzono ✓ Czekamy na pozostałych graczy...';
+        hostConn.send({ type: 'playerReady' });
+      }
+    }
+
+    function checkAllReadyAndProceed() {
+      if (!isHost || !readyCheckActive) return;
+      const list = Object.values(players);
+      const allReady = list.length > 0 && list.every(p => p.ready);
+
+      updateReadyStateUI();
+      broadcast({ type: 'readyUpdate', players, targetLaps });
+      renderScene();
+
+      if (allReady) {
+        readyCheckActive = false;
+        readyBtn.style.display = 'none';
+        startBtn.style.display = 'none';
+        beginCountdown(true);
+      }
+    }
+
+    // --- ETAP 2: ODLICZANIE 5-4-3-2-1 -> 0 = START ---
+    function beginCountdown(isNetwork) {
+      clearInterval(loopTimer);
+      clearInterval(countdownInterval);
+
+      targetLaps = getTargetLaps();
+      lapsInput.value = targetLaps;
+      lapsInput.disabled = true;
+
+      readyCheckActive = false;
+      readyBtn.style.display = 'none';
+      if (isNetwork && isHost) startBtn.style.display = 'none';
+
+      finishBanner = null;
+      goBannerUntil = 0;
+      raceRunning = false;
       countdownActive = true;
       countdownVal = 5;
 
       assignRandomGridPositions(players);
       updatePlayersUI(players, targetLaps);
       updateButtonTelemetry(players[myId]);
-      statusText.textContent = `Odliczanie do startu: ${countdownVal}...`;
+      statusText.textContent = `Wszyscy gotowi! Odliczanie: ${countdownVal}...`;
 
       if (isNetwork) {
         broadcast({ type: 'countdown', players, targetLaps, count: countdownVal });
       }
 
-      // Pętla animacji flagi podczas odliczania (30 fps)
       loopTimer = setInterval(() => {
         if (countdownActive) renderScene();
       }, 1000 / 30);
@@ -973,7 +1126,6 @@
             broadcast({ type: 'countdown', players, targetLaps, count: countdownVal });
           }
         } else {
-          // 0 = START! Flaga opada w dół i motory ruszają
           clearInterval(countdownInterval);
           clearInterval(loopTimer);
 
@@ -982,7 +1134,6 @@
           goBannerUntil = performance.now() + 1200;
           lastStepTime = performance.now();
 
-          // Odświeżenie znaczników czasu początkowego punktu śladu
           for (const id in players) {
             players[id].trail = [{ x: players[id].x, y: players[id].y, t: lastStepTime }];
           }
@@ -1000,6 +1151,7 @@
     function finishRace(winnerName, reasonText, isNetwork) {
       raceRunning = false;
       countdownActive = false;
+      readyCheckActive = false;
       goBannerUntil = 0;
       clearInterval(loopTimer);
       clearInterval(countdownInterval);
@@ -1022,7 +1174,6 @@
         broadcast({ type: 'gameOver', winner: winnerName, reason: reasonText });
       }
 
-      // Animacja powiewających flag mety przez 5 sekund po finiszu
       let animFrames = 0;
       loopTimer = setInterval(() => {
         renderScene();
@@ -1170,7 +1321,7 @@
 
     function renderScene(remoteSnapshot = null) {
       const source = remoteSnapshot || players;
-      drawTrack(source[myId] || null);
+      drawTrack(source[myId] || null, source);
 
       for (const id in source) {
         const p = source[id];
@@ -1247,6 +1398,7 @@
           const joinUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
           shareLinkInput.value = joinUrl;
           startBtn.style.display = 'inline-block';
+          startBtn.textContent = 'NOWY WYŚCIG';
 
           if (!localMode) {
             players[id] = createPlayerObj(id, 0, false);
@@ -1275,20 +1427,33 @@
             while (usedColors.has(freeIdx) && freeIdx < MAX_PLAYERS) freeIdx++;
 
             players[conn.peer] = createPlayerObj(conn.peer, freeIdx, false);
-            broadcastLobby();
+            if (readyCheckActive) {
+              updateReadyStateUI();
+              broadcast({ type: 'readyUpdate', players, targetLaps });
+              renderScene();
+            } else {
+              broadcastLobby();
+            }
           });
 
           conn.on('data', data => {
             if (data.type === 'controls' && players[conn.peer]) {
               players[conn.peer].steer = data.steer;
               players[conn.peer].throttle = data.throttle;
+            } else if (data.type === 'playerReady' && players[conn.peer] && readyCheckActive) {
+              players[conn.peer].ready = true;
+              checkAllReadyAndProceed();
             }
           });
 
           conn.on('close', () => {
             delete players[conn.peer];
             clientConns = clientConns.filter(c => c.peer !== conn.peer);
-            broadcastLobby();
+            if (readyCheckActive) {
+              checkAllReadyAndProceed();
+            } else {
+              broadcastLobby();
+            }
           });
         });
 
@@ -1315,14 +1480,31 @@
             if (data.type === 'full') {
               statusText.textContent = 'Pokój jest pełny (8/8).';
             } else if (data.type === 'lobby') {
+              readyCheckActive = false;
+              readyBtn.style.display = 'none';
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
-              updatePlayersUI(data.players, targetLaps);
-              statusText.textContent = `Pokój [${roomParam}] • Gracze: ${Object.keys(data.players).length}/8 (${targetLaps} okr.)`;
+              players = data.players;
+              updatePlayersUI(players, targetLaps);
+              statusText.textContent = `Pokój [${roomParam}] • Gracze: ${Object.keys(players).length}/8 (${targetLaps} okr.)`;
+            } else if (data.type === 'readyCheck' || data.type === 'readyUpdate') {
+              clearInterval(loopTimer);
+              targetLaps = data.targetLaps || 3;
+              lapsInput.value = targetLaps;
+              finishBanner = null;
+              goBannerUntil = 0;
+              raceRunning = false;
+              countdownActive = false;
+              readyCheckActive = true;
+              players = data.players;
+              updateReadyStateUI();
+              renderScene();
             } else if (data.type === 'countdown') {
               clearInterval(loopTimer);
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
+              readyCheckActive = false;
+              readyBtn.style.display = 'none';
               finishBanner = null;
               goBannerUntil = 0;
               raceRunning = false;
@@ -1331,7 +1513,7 @@
               players = data.players;
               updatePlayersUI(players, targetLaps);
               if (players[myId]) updateButtonTelemetry(players[myId]);
-              statusText.textContent = `Odliczanie do startu: ${countdownVal}...`;
+              statusText.textContent = `Wszyscy gotowi! Odliczanie: ${countdownVal}...`;
               loopTimer = setInterval(() => {
                 if (countdownActive) renderScene();
               }, 1000 / 30);
@@ -1339,6 +1521,8 @@
               clearInterval(loopTimer);
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
+              readyCheckActive = false;
+              readyBtn.style.display = 'none';
               countdownActive = false;
               raceRunning = true;
               goBannerUntil = performance.now() + 1200;
@@ -1354,6 +1538,7 @@
             } else if (data.type === 'gameOver') {
               raceRunning = false;
               countdownActive = false;
+              readyCheckActive = false;
               goBannerUntil = 0;
               finishBanner = { winner: data.winner };
               statusText.textContent = data.winner
@@ -1457,8 +1642,13 @@
       if (e.code === 'KeyS' || e.code === 'ArrowDown') { keyState.brake = true; syncMyControls(); }
       if (e.code === 'Space' && !raceRunning && !countdownActive) {
         e.preventDefault();
-        if (localMode) startLocalDemo();
-        else if (isHost && hostPeerId) runRaceSimulation(true);
+        if (readyCheckActive) {
+          confirmMyReadiness();
+        } else if (localMode) {
+          startLocalDemo();
+        } else if (isHost && hostPeerId) {
+          hostInitiateReadyCheck();
+        }
       }
     });
 
@@ -1477,11 +1667,19 @@
     });
 
     localBtn.addEventListener('click', startLocalDemo);
+    readyBtn.addEventListener('click', confirmMyReadiness);
     startBtn.addEventListener('click', () => {
       if (localMode && hostPeerId) {
         restoreOnlineLobbyAfterLocal();
       }
-      runRaceSimulation(true);
+      if (readyCheckActive) {
+        // Wymuszenie startu przez Hosta, jeśli ktoś nie klika
+        readyCheckActive = false;
+        readyBtn.style.display = 'none';
+        beginCountdown(true);
+      } else {
+        hostInitiateReadyCheck();
+      }
     });
     copyBtn.addEventListener('click', () => {
       if (!shareLinkInput.value) return;

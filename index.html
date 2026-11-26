@@ -8,7 +8,7 @@
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
       margin: 0;
-      padding: 10px;
+      padding: 8px;
       background: #0b0b12;
       color: #fff;
       font-family: 'Segoe UI', system-ui, sans-serif;
@@ -19,8 +19,8 @@
       overflow-x: hidden;
     }
     h1 {
-      margin: 2px 0 8px;
-      font-size: 21px;
+      margin: 2px 0 6px;
+      font-size: 20px;
       letter-spacing: 2px;
       color: #00f3ff;
       text-shadow: 0 0 12px rgba(0, 243, 255, 0.6);
@@ -30,8 +30,8 @@
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 6px;
       max-width: 940px;
       width: 100%;
     }
@@ -48,12 +48,12 @@
       color: #ddd;
     }
     input#lapsInput {
-      width: 48px;
+      width: 46px;
       background: #0b0b12;
       border: 1px solid #00f3ff;
       color: #00f3ff;
       border-radius: 4px;
-      padding: 3px 5px;
+      padding: 2px 4px;
       font-weight: bold;
       font-size: 14px;
       text-align: center;
@@ -64,17 +64,17 @@
       color: #00f3ff;
       padding: 7px 10px;
       border-radius: 5px;
-      font-size: 13px;
-      width: 220px;
+      font-size: 12px;
+      width: 200px;
     }
     button {
-      padding: 8px 14px;
+      padding: 7px 12px;
       border: none;
       border-radius: 5px;
       font-weight: bold;
       font-size: 13px;
       cursor: pointer;
-      transition: 0.15s;
+      transition: 0.1s;
     }
     .btn-copy { background: #252540; color: #fff; border: 1px solid #444; }
     .btn-copy:hover { background: #343458; }
@@ -86,14 +86,14 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       margin-bottom: 6px;
-      min-height: 26px;
+      min-height: 24px;
     }
     .badge {
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 12px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
       color: #000;
     }
@@ -101,66 +101,121 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 14px;
-      margin-bottom: 8px;
-      font-size: 13px;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
       font-weight: bold;
     }
     .tele-box {
       background: #141424;
       border: 1px solid #333;
-      padding: 4px 12px;
+      padding: 3px 10px;
       border-radius: 6px;
     }
     .tele-boost { color: #39ff14; border-color: rgba(57, 255, 20, 0.35); }
     .tele-brake { color: #ff5e5e; border-color: rgba(255, 94, 94, 0.35); }
-    .tele-locked { opacity: 0.5; }
+    .tele-locked { opacity: 0.45; }
     canvas {
       border: 2px solid #333;
       border-radius: 8px;
       box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
       background: #15151e;
       max-width: 96vw;
-      max-height: 64vh;
+      max-height: 56vh;
       touch-action: none;
     }
+
+    /* PANEL DOTYKOWY POD DWA KCIUKI (ANDROID / iOS) */
+    .mobile-gamepad {
+      display: none;
+      width: 96vw;
+      max-width: 900px;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 12px;
+      margin-top: 10px;
+      touch-action: none;
+    }
+    @media (pointer: coarse) {
+      .mobile-gamepad { display: flex; }
+    }
+    .pad-group {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+    }
+    .pad-btn {
+      flex: 1;
+      min-height: 64px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.5px;
+      border: 2px solid rgba(255,255,255,0.18);
+      touch-action: none;
+    }
+    .pad-btn small {
+      font-size: 10px;
+      font-weight: normal;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .pad-steer {
+      background: #1b263b;
+      color: #00f3ff;
+      border-color: rgba(0, 243, 255, 0.45);
+    }
+    .pad-steer.active {
+      background: #00f3ff;
+      color: #000;
+      transform: scale(0.97);
+    }
+    .pad-brake {
+      background: #5c1919;
+      color: #ff8a8a;
+      border-color: rgba(255, 94, 94, 0.5);
+    }
+    .pad-brake.active {
+      background: #e74c3c;
+      color: #fff;
+      transform: scale(0.97);
+    }
+    .pad-boost {
+      background: #164a28;
+      color: #6dff8e;
+      border-color: rgba(57, 255, 20, 0.5);
+    }
+    .pad-boost.active {
+      background: #2ecc71;
+      color: #000;
+      transform: scale(0.97);
+    }
+
     .status {
       margin-top: 8px;
-      font-size: 14px;
+      font-size: 13px;
       color: #ddd;
       text-align: center;
+      font-weight: 500;
     }
     .controls-hint {
-      margin-top: 5px;
-      font-size: 12px;
-      color: #888;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #777;
       text-align: center;
     }
     .controls-hint kbd {
       background: #222233;
       border: 1px solid #444;
       border-radius: 3px;
-      padding: 1px 5px;
+      padding: 1px 4px;
       color: #00f3ff;
       font-family: monospace;
     }
-    .mobile-pedals {
-      display: none;
-      gap: 16px;
-      margin-top: 8px;
-    }
-    @media (pointer: coarse) {
-      .mobile-pedals { display: flex; }
-    }
-    .pedal {
-      padding: 12px 24px;
-      border-radius: 8px;
-      font-weight: bold;
-      font-size: 14px;
-      color: #fff;
-    }
-    .pedal-brake { background: #c0392b; }
-    .pedal-boost { background: #27ae60; }
   </style>
 </head>
 <body>
@@ -173,7 +228,7 @@
       <input id="lapsInput" type="number" min="1" max="20" value="3">
     </div>
     <button id="localBtn" class="btn-local">GRA LOKALNA (TY vs 3 BOTY)</button>
-    <input id="shareLink" readonly placeholder="Link online (wymaga HTTPS)...">
+    <input id="shareLink" readonly placeholder="Generowanie linku pokoju...">
     <button id="copyBtn" class="btn-copy">Kopiuj link</button>
     <button id="startBtn" class="btn-start">START ONLINE</button>
   </div>
@@ -187,18 +242,21 @@
 
   <canvas id="gameCanvas" width="900" height="540"></canvas>
 
-  <div class="mobile-pedals">
-    <button id="touchBrake" class="pedal pedal-brake">HAMULEC (-50%)</button>
-    <button id="touchBoost" class="pedal pedal-boost">BOOST (+33%)</button>
+  <!-- KONTROLER POD DWA KCIUKI NA TELEFON / TABLET -->
+  <div class="mobile-gamepad">
+    <div id="steerZone" class="pad-group">
+      <button id="btnLeft" type="button" class="pad-btn pad-steer">◀ LEWO</button>
+      <button id="btnRight" type="button" class="pad-btn pad-steer">PRAWO ▶</button>
+    </div>
+    <div class="pad-group">
+      <button id="touchBrake" type="button" class="pad-btn pad-brake">HAMULEC<small>-50% (1x/okr.)</small></button>
+      <button id="touchBoost" type="button" class="pad-btn pad-boost">BOOST<small>+33% (1x/okr.)</small></button>
+    </div>
   </div>
 
-  <div id="statusText" class="status">Gotowy! Ustaw liczbę okrążeń i kliknij „GRA LOKALNA”.</div>
+  <div id="statusText" class="status">Inicjalizacja sieci...</div>
   <div class="controls-hint">
-    Gaz (1x/okr., max 5s): <kbd>W</kbd>/<kbd>↑</kbd> &nbsp;|&nbsp;
-    Hamulec (1x/okr., max 5s): <kbd>S</kbd>/<kbd>↓</kbd> &nbsp;|&nbsp;
-    Lewo: <kbd>A</kbd>/<kbd>←</kbd> &nbsp;|&nbsp;
-    Prawo: <kbd>D</kbd>/<kbd>→</kbd> &nbsp;|&nbsp;
-    Restart: <kbd>Spacja</kbd>
+    PC: Gaz <kbd>W</kbd>/<kbd>↑</kbd> | Hamulec <kbd>S</kbd>/<kbd>↓</kbd> | Lewo <kbd>A</kbd>/<kbd>←</kbd> | Prawo <kbd>D</kbd>/<kbd>→</kbd> | Restart <kbd>Spacja</kbd>
   </div>
 
   <script>
@@ -206,20 +264,28 @@
     const HEIGHT = 540;
     const MAX_PLAYERS = 8;
 
-    // Parametry geometrii stadionu (dwie proste + dwa półkola)
     const CX = WIDTH / 2;
     const CY = HEIGHT / 2;
     const STRAIGHT_HALF = 215;
     const OUTER_R = 235;
     const INNER_R = 95;
 
-    // Parametry fizyki, śladu i limitów Boost/Hamulec
     const BASE_SPEED = 2.6;
-    const BOOST_MULT = 1.33;       // +33% prędkości pod W / ↑
-    const BRAKE_MULT = 0.50;       // -50% prędkości pod S / ↓
+    const BOOST_MULT = 1.33;
+    const BRAKE_MULT = 0.50;
     const TURN_SPEED = 0.056;
     const TRAIL_DURATION_MS = 3000;
-    const MAX_ABILITY_SEC = 5.0;   // Maksymalnie 5 sekund na każde użycie w okrążeniu
+    const MAX_ABILITY_SEC = 5.0;
+
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
 
     const COLORS = [
       { name: 'Czerwony', hex: '#ff2a6d' },
@@ -253,6 +319,7 @@
     let hostConn = null;
     let clientConns = [];
     let myId = 'local-player';
+    let hostPeerId = null;
     let localMode = false;
 
     let players = {};
@@ -268,12 +335,9 @@
       return val;
     }
 
-    // --- MATEMATYKA STADIONU ---
     function distanceToCenterSegment(x, y) {
       const clampedX = Math.max(CX - STRAIGHT_HALF, Math.min(CX + STRAIGHT_HALF, x));
-      const dx = x - clampedX;
-      const dy = y - CY;
-      return Math.hypot(dx, dy);
+      return Math.hypot(x - clampedX, y - CY);
     }
 
     function isOutsideTrack(x, y) {
@@ -281,7 +345,6 @@
       return d > OUTER_R - 2 || d < INNER_R + 2;
     }
 
-    // --- RYSOWANIE TORU ---
     function stadiumPath(radius) {
       ctx.beginPath();
       ctx.arc(CX - STRAIGHT_HALF, CY, radius, Math.PI / 2, Math.PI * 1.5);
@@ -293,7 +356,6 @@
       ctx.fillStyle = '#0b0b12';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // 1. Zewnętrzna biało-czerwona tarka
       stadiumPath(OUTER_R + 8);
       ctx.fillStyle = '#e6e6e6';
       ctx.fill();
@@ -306,12 +368,10 @@
       ctx.stroke();
       ctx.restore();
 
-      // 2. Nawierzchnia toru
       stadiumPath(OUTER_R);
       ctx.fillStyle = '#26262c';
       ctx.fill();
 
-      // 3. Przerywana linia środkowa
       ctx.save();
       stadiumPath((OUTER_R + INNER_R) / 2);
       ctx.lineWidth = 2.5;
@@ -320,7 +380,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 4. Wewnętrzna biało-czerwona tarka
       stadiumPath(INNER_R);
       ctx.fillStyle = '#e6e6e6';
       ctx.fill();
@@ -333,12 +392,10 @@
       ctx.stroke();
       ctx.restore();
 
-      // 5. Wnętrze stadionu
       stadiumPath(INNER_R - 8);
       ctx.fillStyle = '#0b0b12';
       ctx.fill();
 
-      // 6. Szachownica linii startu / mety na dolnej prostej
       const startX = CX;
       const topY = CY + INNER_R;
       const trackW = OUTER_R - INNER_R;
@@ -360,7 +417,6 @@
       }
     }
 
-    // --- UI GRACZY I TELEMETRIA BOOST / HAMULEC ---
     function updatePlayersUI(playerList, lapsTotal = targetLaps) {
       playersBar.innerHTML = '';
       const arr = Object.values(playerList);
@@ -380,15 +436,11 @@
 
     function updateTelemetryUI(p) {
       if (!p) return;
-      const bStateText = p.boostLocked
-        ? 'ZUŻYTE (odblokuje na mecie)'
-        : `${p.boostLeft.toFixed(1)}s`;
-      const brStateText = p.brakeLocked
-        ? 'ZUŻYTE (odblokuje na mecie)'
-        : `${p.brakeLeft.toFixed(1)}s`;
+      const bStateText = p.boostLocked ? 'ZUŻYTE (reset na mecie)' : `${p.boostLeft.toFixed(1)}s`;
+      const brStateText = p.brakeLocked ? 'ZUŻYTE (reset na mecie)' : `${p.brakeLeft.toFixed(1)}s`;
 
-      boostTele.textContent = `Boost [W]: ${bStateText} | użyto łącznie: ${p.boostUsedTotal.toFixed(1)}s`;
-      brakeTele.textContent = `Hamulec [S]: ${brStateText} | użyto łącznie: ${p.brakeUsedTotal.toFixed(1)}s`;
+      boostTele.textContent = `Boost: ${bStateText} | łącznie: ${p.boostUsedTotal.toFixed(1)}s`;
+      brakeTele.textContent = `Hamulec: ${brStateText} | łącznie: ${p.brakeUsedTotal.toFixed(1)}s`;
 
       boostTele.classList.toggle('tele-locked', p.boostLocked);
       brakeTele.classList.toggle('tele-locked', p.brakeLocked);
@@ -410,7 +462,6 @@
         laps: 0,
         passedCheckpoint: false,
         trail: [],
-        // Zasoby Boost i Hamulec (resetowane na mecie)
         boostLeft: MAX_ABILITY_SEC,
         boostStarted: false,
         boostLocked: false,
@@ -431,7 +482,6 @@
       p.brakeLocked = false;
     }
 
-    // --- LOSOWANIE POZYCJI STARTOWYCH ---
     function assignRandomGridPositions(playerMap) {
       const slots = [];
       const usableWidth = OUTER_R - INNER_R - 24;
@@ -462,7 +512,6 @@
       });
     }
 
-    // --- KOLIZJE Z 3-SEKUNDOWYM ŚLADEM ---
     function distToSegmentSq(px, py, x1, y1, x2, y2) {
       const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
       if (l2 === 0) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
@@ -489,7 +538,6 @@
       return false;
     }
 
-    // --- BOTY AI ---
     function computeBotControls(bot) {
       const lookAhead = 46;
       const scanRay = (offsetAngle) => {
@@ -512,19 +560,16 @@
         steer = left >= right ? -1 : 1;
       }
 
-      // Bot odpala boost raz na okrążenie, gdy wyjdzie na długą prostą i ma czysto
       let throttle = 0;
       const onStraight = Math.abs(bot.x - CX) < 120;
       if (!bot.boostLocked && onStraight && front > lookAhead && left > 32 && right > 32) {
         throttle = 1;
       } else if (bot.boostStarted && !bot.boostLocked && front > 36) {
-        // Kontynuuje zaczęty boost dopóki jest bezpiecznie
         throttle = 1;
       }
       return { steer, throttle };
     }
 
-    // --- URUCHOMIENIE WYŚCIGU ---
     function startLocalDemo() {
       localMode = true;
       myId = 'local-player';
@@ -540,6 +585,17 @@
       runRaceSimulation(false);
     }
 
+    function restoreOnlineLobbyAfterLocal() {
+      localMode = false;
+      myId = hostPeerId;
+      players = {};
+      players[myId] = createPlayerObj(myId, 0, false);
+      clientConns.forEach((c, i) => {
+        if (c.open) players[c.peer] = createPlayerObj(c.peer, i + 1, false);
+      });
+      broadcastLobby();
+    }
+
     function runRaceSimulation(isNetwork) {
       clearInterval(loopTimer);
       targetLaps = getTargetLaps();
@@ -551,7 +607,7 @@
       updateTelemetryUI(players[myId]);
       raceRunning = true;
       lastStepTime = performance.now();
-      statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA! W/↑ = Gaz | S/↓ = Hamulec | A/← = Lewo | D/→ = Prawo`;
+      statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA!`;
 
       if (isNetwork) {
         broadcast({ type: 'start', players, targetLaps });
@@ -567,9 +623,14 @@
       updatePlayersUI(players, targetLaps);
       updateTelemetryUI(players[myId]);
 
+      if (isNetwork && isHost) {
+        startBtn.style.display = 'inline-block';
+        startBtn.textContent = 'NOWY WYŚCIG ONLINE';
+      }
+
       statusText.textContent = winnerName
-        ? `Koniec wyścigu (${reasonText})! Wygrywa: ${winnerName}. Naciśnij SPACJĘ lub kliknij ponownie.`
-        : 'Wszyscy rozbici przed metą! Naciśnij SPACJĘ, aby spróbować ponownie.';
+        ? `Koniec wyścigu (${reasonText})! Wygrywa: ${winnerName}.`
+        : 'Wszyscy rozbici przed metą!';
 
       if (isNetwork) {
         broadcast({ type: 'gameOver', winner: winnerName, reason: reasonText });
@@ -601,7 +662,6 @@
           p.throttle = ai.throttle;
         }
 
-        // --- LOGIKA JEDNORAZOWEGO BOOSTA (MAX 5s NA OKRĄŻENIE) ---
         let activeBoost = false;
         if (p.throttle === 1 && !p.boostLocked && p.boostLeft > 0) {
           p.boostStarted = true;
@@ -615,11 +675,9 @@
             activeBoost = false;
           }
         } else if (p.boostStarted && !p.boostLocked) {
-          // Gracz puścił klawisz W po rozpoczęciu boosta -> zużyte na to okrążenie
           p.boostLocked = true;
         }
 
-        // --- LOGIKA JEDNORAZOWEGO HAMULCA (MAX 5s NA OKRĄŻENIE) ---
         let activeBrake = false;
         if (p.throttle === -1 && !p.brakeLocked && p.brakeLeft > 0) {
           p.brakeStarted = true;
@@ -633,7 +691,6 @@
             activeBrake = false;
           }
         } else if (p.brakeStarted && !p.brakeLocked) {
-          // Gracz puścił klawisz S po rozpoczęciu hamowania -> zużyte na to okrążenie
           p.brakeLocked = true;
         }
 
@@ -646,18 +703,14 @@
         p.x += Math.cos(p.angle) * currentSpeed;
         p.y += Math.sin(p.angle) * currentSpeed;
 
-        // Checkpoint na górnej prostej
         if (p.y < CY && Math.abs(p.x - CX) < 60) {
           p.passedCheckpoint = true;
         }
 
-        // Przekroczenie linii start/meta na dolnej prostej
         if (p.y > CY && prevX < CX && p.x >= CX && p.passedCheckpoint) {
           p.laps += 1;
           p.passedCheckpoint = false;
           lapChanged = true;
-
-          // Odblokowanie Boost i Hamulca na nowe okrążenie (z pełną pulą 5.0 s)
           resetLapAbilities(p);
 
           if (p.laps >= targetLaps) {
@@ -717,13 +770,11 @@
         broadcast({ type: 'state', snapshot, targetLaps, lapChanged });
       }
 
-      // Wyścig kończy się przed metą TYLKO wtedy, gdy wszyscy gracze się rozbiją (aliveCount === 0)
       if (aliveCount === 0) {
         finishRace(null, 'wszyscy rozbici', isNetwork);
       }
     }
 
-    // --- RENDEROWANIE KLATKI ---
     function renderScene(remoteSnapshot = null) {
       drawTrack();
       const source = remoteSnapshot || players;
@@ -779,15 +830,15 @@
       }
     }
 
-    // --- SIEĆ P2P (PEERJS) ---
     function broadcast(msg) {
       clientConns.forEach(c => { if (c.open) c.send(msg); });
     }
 
     function broadcastLobby() {
+      const count = Object.keys(players).length;
       updatePlayersUI(players, getTargetLaps());
       broadcast({ type: 'lobby', players, targetLaps: getTargetLaps() });
-      statusText.textContent = `W pokoju: ${Object.keys(players).length}/8 graczy.`;
+      statusText.textContent = `Pokój [${hostPeerId}] • W pokoju: ${count}/8 graczy.`;
     }
 
     function initPeerOnline() {
@@ -795,9 +846,10 @@
 
       if (isHost) {
         const roomCode = 'ZUZEL-' + Math.random().toString(36).substring(2, 7).toUpperCase();
-        peer = new Peer(roomCode);
+        peer = new Peer(roomCode, PEER_CONFIG);
 
         peer.on('open', id => {
+          hostPeerId = id;
           myId = id;
           const joinUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
           shareLinkInput.value = joinUrl;
@@ -805,17 +857,16 @@
 
           if (!localMode) {
             players[id] = createPlayerObj(id, 0, false);
-            updatePlayersUI(players, getTargetLaps());
-            statusText.textContent = 'Pokój online gotowy! Ustaw okrążenia, wyślij link lub kliknij GRA LOKALNA.';
+            broadcastLobby();
           }
         });
 
         peer.on('connection', conn => {
           conn.on('open', () => {
             if (localMode) {
-              localMode = false;
-              players = {};
-              players[myId] = createPlayerObj(myId, 0, false);
+              clearInterval(loopTimer);
+              raceRunning = false;
+              restoreOnlineLobbyAfterLocal();
             }
             const currentCount = Object.keys(players).length;
             if (currentCount >= MAX_PLAYERS) {
@@ -845,18 +896,24 @@
             broadcastLobby();
           });
         });
+
+        peer.on('error', err => {
+          statusText.textContent = `Błąd sieci P2P (${err.type}). Odśwież stronę.`;
+        });
+
       } else {
         lapsInput.disabled = true;
+        localBtn.style.display = 'none';
         shareLinkInput.value = window.location.href;
-        peer = new Peer();
+        peer = new Peer(PEER_CONFIG);
 
         peer.on('open', id => {
           myId = id;
-          statusText.textContent = 'Łączenie z pokojem Hosta...';
+          statusText.textContent = `Łączenie z pokojem [${roomParam}]...`;
           hostConn = peer.connect(roomParam, { reliable: true });
 
           hostConn.on('open', () => {
-            statusText.textContent = 'Połączono! Czekaj aż Host uruchomi wyścig.';
+            statusText.textContent = `Połączono z [${roomParam}]!`;
           });
 
           hostConn.on('data', data => {
@@ -866,14 +923,14 @@
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
               updatePlayersUI(data.players, targetLaps);
-              statusText.textContent = `W pokoju: ${Object.keys(data.players).length}/8 graczy (dystans: ${targetLaps} okr.).`;
+              statusText.textContent = `Pokój [${roomParam}] • W pokoju: ${Object.keys(data.players).length}/8 graczy (dystans: ${targetLaps} okr.).`;
             } else if (data.type === 'start') {
               targetLaps = data.targetLaps || 3;
               lapsInput.value = targetLaps;
               raceRunning = true;
               updatePlayersUI(data.players, targetLaps);
               if (data.players[myId]) updateTelemetryUI(data.players[myId]);
-              statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA! W/↑ = Gaz | S/↓ = Hamulec | A/← = Lewo | D/→ = Prawo`;
+              statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA!`;
             } else if (data.type === 'state') {
               renderScene(data.snapshot);
               if (data.snapshot[myId]) updateTelemetryUI(data.snapshot[myId]);
@@ -887,14 +944,35 @@
                 : 'Wszyscy rozbici przed metą!';
             }
           });
+
+          hostConn.on('close', () => {
+            statusText.textContent = 'Host rozłączył się lub zamknął pokój.';
+          });
+        });
+
+        peer.on('error', err => {
+          statusText.textContent = `Nie udało się połączyć z pokojem [${roomParam}] (${err.type}).`;
         });
       }
     }
 
-    // --- OBSŁUGA KLAWIATURY (W/↑ = GAZ, S/↓ = HAMULEC, A/← = LEWO, D/→ = PRAWO) ---
+    // --- KLAWIATURA + ERGONOMICZNY MULTI-TOUCH NA ANDROID / iOS ---
     const keyState = { left: false, right: false, boost: false, brake: false };
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+    const steerZone = document.getElementById('steerZone');
+    const touchBoostBtn = document.getElementById('touchBoost');
+    const touchBrakeBtn = document.getElementById('touchBrake');
+
+    function updatePadVisuals() {
+      btnLeft.classList.toggle('active', keyState.left);
+      btnRight.classList.toggle('active', keyState.right);
+      touchBoostBtn.classList.toggle('active', keyState.boost);
+      touchBrakeBtn.classList.toggle('active', keyState.brake);
+    }
 
     function syncMyControls() {
+      updatePadVisuals();
       const steer = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0);
       const throttle = (keyState.boost ? 1 : 0) - (keyState.brake ? 1 : 0);
 
@@ -908,6 +986,45 @@
       }
     }
 
+    // Płynna obsługa lewego kciuka (można przesuwać palec między LEWO a PRAWO bez odrywania)
+    function handleSteerTouches(e) {
+      e.preventDefault();
+      const rect = steerZone.getBoundingClientRect();
+      const midX = rect.left + rect.width / 2;
+      let leftActive = false;
+      let rightActive = false;
+
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
+        if (t.clientX >= rect.left - 20 && t.clientX <= rect.right + 20 &&
+            t.clientY >= rect.top - 25 && t.clientY <= rect.bottom + 25) {
+          if (t.clientX < midX) leftActive = true;
+          else rightActive = true;
+        }
+      }
+
+      if (keyState.left !== leftActive || keyState.right !== rightActive) {
+        keyState.left = leftActive;
+        keyState.right = rightActive;
+        syncMyControls();
+      }
+    }
+
+    steerZone.addEventListener('touchstart', handleSteerTouches, { passive: false });
+    steerZone.addEventListener('touchmove', handleSteerTouches, { passive: false });
+    steerZone.addEventListener('touchend', handleSteerTouches, { passive: false });
+    steerZone.addEventListener('touchcancel', handleSteerTouches, { passive: false });
+
+    // Niezależny prawy kciuk dla BOOST i HAMULEC
+    touchBoostBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.boost = true; syncMyControls(); }, { passive: false });
+    touchBoostBtn.addEventListener('touchend', e => { e.preventDefault(); keyState.boost = false; syncMyControls(); }, { passive: false });
+    touchBoostBtn.addEventListener('touchcancel', () => { keyState.boost = false; syncMyControls(); });
+
+    touchBrakeBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.brake = true; syncMyControls(); }, { passive: false });
+    touchBrakeBtn.addEventListener('touchend', e => { e.preventDefault(); keyState.brake = false; syncMyControls(); }, { passive: false });
+    touchBrakeBtn.addEventListener('touchcancel', () => { keyState.brake = false; syncMyControls(); });
+
+    // Klawiatura PC
     window.addEventListener('keydown', e => {
       if (document.activeElement === lapsInput) return;
 
@@ -915,9 +1032,10 @@
       if (e.code === 'KeyD' || e.code === 'ArrowRight') { keyState.right = true; syncMyControls(); }
       if (e.code === 'KeyW' || e.code === 'ArrowUp') { keyState.boost = true; syncMyControls(); }
       if (e.code === 'KeyS' || e.code === 'ArrowDown') { keyState.brake = true; syncMyControls(); }
-      if (e.code === 'Space' && !raceRunning && localMode) {
+      if (e.code === 'Space' && !raceRunning) {
         e.preventDefault();
-        startLocalDemo();
+        if (localMode) startLocalDemo();
+        else if (isHost && hostPeerId) runRaceSimulation(true);
       }
     });
 
@@ -935,42 +1053,20 @@
       }
     });
 
-    // Dotykowe sterowanie na telefonach
-    canvas.addEventListener('touchstart', e => {
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      const touchX = e.touches[0].clientX - rect.left;
-      keyState.left = touchX < rect.width / 2;
-      keyState.right = touchX >= rect.width / 2;
-      syncMyControls();
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', () => {
-      keyState.left = false;
-      keyState.right = false;
-      syncMyControls();
-    });
-
-    const touchBoostBtn = document.getElementById('touchBoost');
-    const touchBrakeBtn = document.getElementById('touchBrake');
-    touchBoostBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.boost = true; syncMyControls(); });
-    touchBoostBtn.addEventListener('touchend', () => { keyState.boost = false; syncMyControls(); });
-    touchBrakeBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.brake = true; syncMyControls(); });
-    touchBrakeBtn.addEventListener('touchend', () => { keyState.brake = false; syncMyControls(); });
-
     localBtn.addEventListener('click', startLocalDemo);
     startBtn.addEventListener('click', () => {
-      localMode = false;
+      if (localMode && hostPeerId) {
+        restoreOnlineLobbyAfterLocal();
+      }
       runRaceSimulation(true);
     });
     copyBtn.addEventListener('click', () => {
       if (!shareLinkInput.value) return;
       shareLinkInput.select();
       navigator.clipboard.writeText(shareLinkInput.value);
-      statusText.textContent = 'Skopiowano link do schowka!';
+      statusText.textContent = 'Skopiowano aktualny link pokoju do schowka!';
     });
 
-    // Start
     drawTrack();
 
     if (!isFileProtocol) {
@@ -980,6 +1076,7 @@
       document.body.appendChild(peerScript);
     } else {
       shareLinkInput.placeholder = 'Dostępne po wrzuceniu na GitHub Pages';
+      statusText.textContent = 'Tryb lokalny: kliknij „GRA LOKALNA”.';
     }
   </script>
 </body>

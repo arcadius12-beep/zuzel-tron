@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ŻUŻEL // TRON 8P</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      padding: 10px;
+      background: #0b0b12;
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    h1 {
+      margin: 2px 0 8px;
+      font-size: 21px;
+      letter-spacing: 2px;
+      color: #00f3ff;
+      text-shadow: 0 0 12px rgba(0, 243, 255, 0.6);
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      max-width: 940px;
+      width: 100%;
+    }
+    .laps-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #141424;
+      border: 1px solid #444;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #ddd;
+    }
+    input#lapsInput {
+      width: 48px;
+      background: #0b0b12;
+      border: 1px solid #00f3ff;
+      color: #00f3ff;
+      border-radius: 4px;
+      padding: 3px 5px;
+      font-weight: bold;
+      font-size: 14px;
+      text-align: center;
+    }
+    input#shareLink {
+      background: #141424;
+      border: 1px solid #00f3ff;
+      color: #00f3ff;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 13px;
+      width: 220px;
+    }
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-copy { background: #252540; color: #fff; border: 1px solid #444; }
+    .btn-copy:hover { background: #343458; }
+    .btn-local { background: #ff2a6d; color: #fff; }
+    .btn-local:hover { background: #ff578c; }
+    .btn-start { background: #00f3ff; color: #000; display: none; }
+    .btn-start:hover { background: #66f8ff; }
+    .players-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      min-height: 26px;
+    }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #000;
+    }
+    .telemetry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .tele-box {
+      background: #141424;
+      border: 1px solid #333;
+      padding: 4px 12px;
+      border-radius: 6px;
+    }
+    .tele-boost { color: #39ff14; border-color: rgba(57, 255, 20, 0.35); }
+    .tele-brake { color: #ff5e5e; border-color: rgba(255, 94, 94, 0.35); }
+    .tele-locked { opacity: 0.5; }
+    canvas {
+      border: 2px solid #333;
+      border-radius: 8px;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
+      background: #15151e;
+      max-width: 96vw;
+      max-height: 64vh;
+      touch-action: none;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #ddd;
+      text-align: center;
+    }
+    .controls-hint {
+      margin-top: 5px;
+      font-size: 12px;
+      color: #888;
+      text-align: center;
+    }
+    .controls-hint kbd {
+      background: #222233;
+      border: 1px solid #444;
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #00f3ff;
+      font-family: monospace;
+    }
+    .mobile-pedals {
+      display: none;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    @media (pointer: coarse) {
+      .mobile-pedals { display: flex; }
+    }
+    .pedal {
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      color: #fff;
+    }
+    .pedal-brake { background: #c0392b; }
+    .pedal-boost { background: #27ae60; }
+  </style>
+</head>
+<body>
+
+  <h1>ŻUŻEL // TRON 8P</h1>
+
+  <div class="top-bar">
+    <div class="laps-box">
+      <label for="lapsInput">Okrążenia:</label>
+      <input id="lapsInput" type="number" min="1" max="20" value="3">
+    </div>
+    <button id="localBtn" class="btn-local">GRA LOKALNA (TY vs 3 BOTY)</button>
+    <input id="shareLink" readonly placeholder="Link online (wymaga HTTPS)...">
+    <button id="copyBtn" class="btn-copy">Kopiuj link</button>
+    <button id="startBtn" class="btn-start">START ONLINE</button>
+  </div>
+
+  <div id="playersBar" class="players-bar"></div>
+
+  <div class="telemetry-bar">
+    <div id="boostTele" class="tele-box tele-boost">Boost [W]: 5.0s (użyto łącznie: 0.0s)</div>
+    <div id="brakeTele" class="tele-box tele-brake">Hamulec [S]: 5.0s (użyto łącznie: 0.0s)</div>
+  </div>
+
+  <canvas id="gameCanvas" width="900" height="540"></canvas>
+
+  <div class="mobile-pedals">
+    <button id="touchBrake" class="pedal pedal-brake">HAMULEC (-50%)</button>
+    <button id="touchBoost" class="pedal pedal-boost">BOOST (+33%)</button>
+  </div>
+
+  <div id="statusText" class="status">Gotowy! Ustaw liczbę okrążeń i kliknij „GRA LOKALNA”.</div>
+  <div class="controls-hint">
+    Gaz (1x/okr., max 5s): <kbd>W</kbd>/<kbd>↑</kbd> &nbsp;|&nbsp;
+    Hamulec (1x/okr., max 5s): <kbd>S</kbd>/<kbd>↓</kbd> &nbsp;|&nbsp;
+    Lewo: <kbd>A</kbd>/<kbd>←</kbd> &nbsp;|&nbsp;
+    Prawo: <kbd>D</kbd>/<kbd>→</kbd> &nbsp;|&nbsp;
+    Restart: <kbd>Spacja</kbd>
+  </div>
+
+  <script>
+    const WIDTH = 900;
+    const HEIGHT = 540;
+    const MAX_PLAYERS = 8;
+
+    // Parametry geometrii stadionu (dwie proste + dwa półkola)
+    const CX = WIDTH / 2;
+    const CY = HEIGHT / 2;
+    const STRAIGHT_HALF = 215;
+    const OUTER_R = 235;
+    const INNER_R = 95;
+
+    // Parametry fizyki, śladu i limitów Boost/Hamulec
+    const BASE_SPEED = 2.6;
+    const BOOST_MULT = 1.33;       // +33% prędkości pod W / ↑
+    const BRAKE_MULT = 0.50;       // -50% prędkości pod S / ↓
+    const TURN_SPEED = 0.056;
+    const TRAIL_DURATION_MS = 3000;
+    const MAX_ABILITY_SEC = 5.0;   // Maksymalnie 5 sekund na każde użycie w okrążeniu
+
+    const COLORS = [
+      { name: 'Czerwony', hex: '#ff2a6d' },
+      { name: 'Cyjan',    hex: '#05d9e8' },
+      { name: 'Żółty',    hex: '#f9c80e' },
+      { name: 'Zielony',  hex: '#39ff14' },
+      { name: 'Pomarańcz',hex: '#ff7b00' },
+      { name: 'Fiolet',   hex: '#c74dff' },
+      { name: 'Biały',    hex: '#ffffff' },
+      { name: 'Różowy',   hex: '#ff71ce' }
+    ];
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusText = document.getElementById('statusText');
+    const playersBar = document.getElementById('playersBar');
+    const startBtn = document.getElementById('startBtn');
+    const localBtn = document.getElementById('localBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const shareLinkInput = document.getElementById('shareLink');
+    const lapsInput = document.getElementById('lapsInput');
+    const boostTele = document.getElementById('boostTele');
+    const brakeTele = document.getElementById('brakeTele');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomParam = urlParams.get('room');
+    const isFileProtocol = window.location.protocol === 'file:';
+    const isHost = !roomParam;
+
+    let peer = null;
+    let hostConn = null;
+    let clientConns = [];
+    let myId = 'local-player';
+    let localMode = false;
+
+    let players = {};
+    let raceRunning = false;
+    let loopTimer = null;
+    let lastStepTime = 0;
+    let targetLaps = 3;
+
+    function getTargetLaps() {
+      const val = parseInt(lapsInput.value, 10);
+      if (isNaN(val) || val < 1) return 1;
+      if (val > 20) return 20;
+      return val;
+    }
+
+    // --- MATEMATYKA STADIONU ---
+    function distanceToCenterSegment(x, y) {
+      const clampedX = Math.max(CX - STRAIGHT_HALF, Math.min(CX + STRAIGHT_HALF, x));
+      const dx = x - clampedX;
+      const dy = y - CY;
+      return Math.hypot(dx, dy);
+    }
+
+    function isOutsideTrack(x, y) {
+      const d = distanceToCenterSegment(x, y);
+      return d > OUTER_R - 2 || d < INNER_R + 2;
+    }
+
+    // --- RYSOWANIE TORU ---
+    function stadiumPath(radius) {
+      ctx.beginPath();
+      ctx.arc(CX - STRAIGHT_HALF, CY, radius, Math.PI / 2, Math.PI * 1.5);
+      ctx.arc(CX + STRAIGHT_HALF, CY, radius, -Math.PI / 2, Math.PI / 2);
+      ctx.closePath();
+    }
+
+    function drawTrack() {
+      ctx.fillStyle = '#0b0b12';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      // 1. Zewnętrzna biało-czerwona tarka
+      stadiumPath(OUTER_R + 8);
+      ctx.fillStyle = '#e6e6e6';
+      ctx.fill();
+
+      ctx.save();
+      stadiumPath(OUTER_R + 8);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#d92626';
+      ctx.setLineDash([28, 28]);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Nawierzchnia toru
+      stadiumPath(OUTER_R);
+      ctx.fillStyle = '#26262c';
+      ctx.fill();
+
+      // 3. Przerywana linia środkowa
+      ctx.save();
+      stadiumPath((OUTER_R + INNER_R) / 2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.setLineDash([18, 18]);
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Wewnętrzna biało-czerwona tarka
+      stadiumPath(INNER_R);
+      ctx.fillStyle = '#e6e6e6';
+      ctx.fill();
+
+      ctx.save();
+      stadiumPath(INNER_R - 4);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#d92626';
+      ctx.setLineDash([24, 24]);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Wnętrze stadionu
+      stadiumPath(INNER_R - 8);
+      ctx.fillStyle = '#0b0b12';
+      ctx.fill();
+
+      // 6. Szachownica linii startu / mety na dolnej prostej
+      const startX = CX;
+      const topY = CY + INNER_R;
+      const trackW = OUTER_R - INNER_R;
+      const cols = 3;
+      const rows = 14;
+      const cellW = 7;
+      const cellH = trackW / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#111111';
+          ctx.fillRect(
+            startX - (cols * cellW) / 2 + c * cellW,
+            topY + r * cellH,
+            cellW,
+            cellH
+          );
+        }
+      }
+    }
+
+    // --- UI GRACZY I TELEMETRIA BOOST / HAMULEC ---
+    function updatePlayersUI(playerList, lapsTotal = targetLaps) {
+      playersBar.innerHTML = '';
+      const arr = Object.values(playerList);
+      arr.forEach((p, i) => {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.style.background = p.color;
+        if (!p.alive && raceRunning) badge.style.opacity = '0.45';
+
+        const baseName = p.isBot ? `BOT ${i}` : (p.id === myId ? `${p.colorName} (TY)` : `G${i + 1}: ${p.colorName}`);
+        const currentLapDisplay = Math.min((p.laps || 0) + 1, lapsTotal);
+        const lapText = p.alive ? ` • Okr. ${currentLapDisplay}/${lapsTotal}` : ' • X';
+        badge.textContent = baseName + lapText;
+        playersBar.appendChild(badge);
+      });
+    }
+
+    function updateTelemetryUI(p) {
+      if (!p) return;
+      const bStateText = p.boostLocked
+        ? 'ZUŻYTE (odblokuje na mecie)'
+        : `${p.boostLeft.toFixed(1)}s`;
+      const brStateText = p.brakeLocked
+        ? 'ZUŻYTE (odblokuje na mecie)'
+        : `${p.brakeLeft.toFixed(1)}s`;
+
+      boostTele.textContent = `Boost [W]: ${bStateText} | użyto łącznie: ${p.boostUsedTotal.toFixed(1)}s`;
+      brakeTele.textContent = `Hamulec [S]: ${brStateText} | użyto łącznie: ${p.brakeUsedTotal.toFixed(1)}s`;
+
+      boostTele.classList.toggle('tele-locked', p.boostLocked);
+      brakeTele.classList.toggle('tele-locked', p.brakeLocked);
+    }
+
+    function createPlayerObj(id, colorIdx, isBot) {
+      return {
+        id: id,
+        isBot: isBot,
+        colorIndex: colorIdx,
+        color: COLORS[colorIdx].hex,
+        colorName: COLORS[colorIdx].name,
+        x: CX - 18,
+        y: CY + INNER_R + 20,
+        angle: 0,
+        alive: true,
+        steer: 0,
+        throttle: 0,
+        laps: 0,
+        passedCheckpoint: false,
+        trail: [],
+        // Zasoby Boost i Hamulec (resetowane na mecie)
+        boostLeft: MAX_ABILITY_SEC,
+        boostStarted: false,
+        boostLocked: false,
+        boostUsedTotal: 0,
+        brakeLeft: MAX_ABILITY_SEC,
+        brakeStarted: false,
+        brakeLocked: false,
+        brakeUsedTotal: 0
+      };
+    }
+
+    function resetLapAbilities(p) {
+      p.boostLeft = MAX_ABILITY_SEC;
+      p.boostStarted = false;
+      p.boostLocked = false;
+      p.brakeLeft = MAX_ABILITY_SEC;
+      p.brakeStarted = false;
+      p.brakeLocked = false;
+    }
+
+    // --- LOSOWANIE POZYCJI STARTOWYCH ---
+    function assignRandomGridPositions(playerMap) {
+      const slots = [];
+      const usableWidth = OUTER_R - INNER_R - 24;
+      for (let i = 0; i < MAX_PLAYERS; i++) {
+        slots.push(CY + INNER_R + 12 + (usableWidth / (MAX_PLAYERS - 1)) * i);
+      }
+
+      for (let i = slots.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [slots[i], slots[j]] = [slots[j], slots[i]];
+      }
+
+      const ids = Object.keys(playerMap);
+      ids.forEach((id, idx) => {
+        const p = playerMap[id];
+        p.x = CX - 18;
+        p.y = slots[idx];
+        p.angle = 0;
+        p.alive = true;
+        p.steer = 0;
+        p.throttle = 0;
+        p.laps = 0;
+        p.passedCheckpoint = false;
+        p.trail = [{ x: p.x, y: p.y, t: performance.now() }];
+        p.boostUsedTotal = 0;
+        p.brakeUsedTotal = 0;
+        resetLapAbilities(p);
+      });
+    }
+
+    // --- KOLIZJE Z 3-SEKUNDOWYM ŚLADEM ---
+    function distToSegmentSq(px, py, x1, y1, x2, y2) {
+      const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+      if (l2 === 0) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
+      let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      const projX = x1 + t * (x2 - x1);
+      const projY = y1 + t * (y2 - y1);
+      return (px - projX) * (px - projX) + (py - projY) * (py - projY);
+    }
+
+    function hitsAnyTrail(x, y, ownerId) {
+      const hitRadiusSq = 3.8 * 3.8;
+      for (const id in players) {
+        const trail = players[id].trail;
+        const limit = (id === ownerId) ? trail.length - 14 : trail.length - 1;
+        for (let i = 0; i < limit; i++) {
+          const p1 = trail[i];
+          const p2 = trail[i + 1];
+          if (distToSegmentSq(x, y, p1.x, p1.y, p2.x, p2.y) <= hitRadiusSq) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // --- BOTY AI ---
+    function computeBotControls(bot) {
+      const lookAhead = 46;
+      const scanRay = (offsetAngle) => {
+        for (let dist = 8; dist <= lookAhead; dist += 6) {
+          const cx = bot.x + Math.cos(bot.angle + offsetAngle) * dist;
+          const cy = bot.y + Math.sin(bot.angle + offsetAngle) * dist;
+          if (isOutsideTrack(cx, cy) || hitsAnyTrail(cx, cy, bot.id)) {
+            return dist;
+          }
+        }
+        return lookAhead + 1;
+      };
+
+      const front = scanRay(0);
+      const left = scanRay(-0.48);
+      const right = scanRay(0.48);
+
+      let steer = 0;
+      if (front <= 34 || left <= 22 || right <= 22) {
+        steer = left >= right ? -1 : 1;
+      }
+
+      // Bot odpala boost raz na okrążenie, gdy wyjdzie na długą prostą i ma czysto
+      let throttle = 0;
+      const onStraight = Math.abs(bot.x - CX) < 120;
+      if (!bot.boostLocked && onStraight && front > lookAhead && left > 32 && right > 32) {
+        throttle = 1;
+      } else if (bot.boostStarted && !bot.boostLocked && front > 36) {
+        // Kontynuuje zaczęty boost dopóki jest bezpiecznie
+        throttle = 1;
+      }
+      return { steer, throttle };
+    }
+
+    // --- URUCHOMIENIE WYŚCIGU ---
+    function startLocalDemo() {
+      localMode = true;
+      myId = 'local-player';
+      clearInterval(loopTimer);
+
+      players = {
+        'local-player': createPlayerObj('local-player', 0, false),
+        'bot-1': createPlayerObj('bot-1', 1, true),
+        'bot-2': createPlayerObj('bot-2', 2, true),
+        'bot-3': createPlayerObj('bot-3', 3, true)
+      };
+
+      runRaceSimulation(false);
+    }
+
+    function runRaceSimulation(isNetwork) {
+      clearInterval(loopTimer);
+      targetLaps = getTargetLaps();
+      lapsInput.value = targetLaps;
+      lapsInput.disabled = true;
+
+      assignRandomGridPositions(players);
+      updatePlayersUI(players, targetLaps);
+      updateTelemetryUI(players[myId]);
+      raceRunning = true;
+      lastStepTime = performance.now();
+      statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA! W/↑ = Gaz | S/↓ = Hamulec | A/← = Lewo | D/→ = Prawo`;
+
+      if (isNetwork) {
+        broadcast({ type: 'start', players, targetLaps });
+      }
+
+      loopTimer = setInterval(() => physicsStep(isNetwork), 1000 / 45);
+    }
+
+    function finishRace(winnerName, reasonText, isNetwork) {
+      raceRunning = false;
+      clearInterval(loopTimer);
+      lapsInput.disabled = false;
+      updatePlayersUI(players, targetLaps);
+      updateTelemetryUI(players[myId]);
+
+      statusText.textContent = winnerName
+        ? `Koniec wyścigu (${reasonText})! Wygrywa: ${winnerName}. Naciśnij SPACJĘ lub kliknij ponownie.`
+        : 'Wszyscy rozbici przed metą! Naciśnij SPACJĘ, aby spróbować ponownie.';
+
+      if (isNetwork) {
+        broadcast({ type: 'gameOver', winner: winnerName, reason: reasonText });
+      }
+    }
+
+    function physicsStep(isNetwork) {
+      if (!raceRunning) return;
+
+      const now = performance.now();
+      const dtSec = Math.min(0.1, (now - lastStepTime) / 1000);
+      lastStepTime = now;
+
+      let aliveCount = 0;
+      let lapChanged = false;
+
+      for (const id in players) {
+        const p = players[id];
+
+        while (p.trail.length > 0 && now - p.trail[0].t > TRAIL_DURATION_MS) {
+          p.trail.shift();
+        }
+
+        if (!p.alive) continue;
+
+        if (p.isBot) {
+          const ai = computeBotControls(p);
+          p.steer = ai.steer;
+          p.throttle = ai.throttle;
+        }
+
+        // --- LOGIKA JEDNORAZOWEGO BOOSTA (MAX 5s NA OKRĄŻENIE) ---
+        let activeBoost = false;
+        if (p.throttle === 1 && !p.boostLocked && p.boostLeft > 0) {
+          p.boostStarted = true;
+          activeBoost = true;
+          const used = Math.min(dtSec, p.boostLeft);
+          p.boostLeft -= used;
+          p.boostUsedTotal += used;
+          if (p.boostLeft <= 0.001) {
+            p.boostLeft = 0;
+            p.boostLocked = true;
+            activeBoost = false;
+          }
+        } else if (p.boostStarted && !p.boostLocked) {
+          // Gracz puścił klawisz W po rozpoczęciu boosta -> zużyte na to okrążenie
+          p.boostLocked = true;
+        }
+
+        // --- LOGIKA JEDNORAZOWEGO HAMULCA (MAX 5s NA OKRĄŻENIE) ---
+        let activeBrake = false;
+        if (p.throttle === -1 && !p.brakeLocked && p.brakeLeft > 0) {
+          p.brakeStarted = true;
+          activeBrake = true;
+          const used = Math.min(dtSec, p.brakeLeft);
+          p.brakeLeft -= used;
+          p.brakeUsedTotal += used;
+          if (p.brakeLeft <= 0.001) {
+            p.brakeLeft = 0;
+            p.brakeLocked = true;
+            activeBrake = false;
+          }
+        } else if (p.brakeStarted && !p.brakeLocked) {
+          // Gracz puścił klawisz S po rozpoczęciu hamowania -> zużyte na to okrążenie
+          p.brakeLocked = true;
+        }
+
+        let currentSpeed = BASE_SPEED;
+        if (activeBoost) currentSpeed *= BOOST_MULT;
+        else if (activeBrake) currentSpeed *= BRAKE_MULT;
+
+        const prevX = p.x;
+        p.angle += p.steer * TURN_SPEED;
+        p.x += Math.cos(p.angle) * currentSpeed;
+        p.y += Math.sin(p.angle) * currentSpeed;
+
+        // Checkpoint na górnej prostej
+        if (p.y < CY && Math.abs(p.x - CX) < 60) {
+          p.passedCheckpoint = true;
+        }
+
+        // Przekroczenie linii start/meta na dolnej prostej
+        if (p.y > CY && prevX < CX && p.x >= CX && p.passedCheckpoint) {
+          p.laps += 1;
+          p.passedCheckpoint = false;
+          lapChanged = true;
+
+          // Odblokowanie Boost i Hamulca na nowe okrążenie (z pełną pulą 5.0 s)
+          resetLapAbilities(p);
+
+          if (p.laps >= targetLaps) {
+            p.trail.push({ x: p.x, y: p.y, t: now });
+            renderScene();
+            const winnerName = p.isBot ? `BOT (${p.colorName})` : p.colorName;
+            finishRace(winnerName, `ukończono ${targetLaps} okr.`, isNetwork);
+            return;
+          }
+        }
+
+        const sensorX = p.x + Math.cos(p.angle) * 4;
+        const sensorY = p.y + Math.sin(p.angle) * 4;
+
+        if (isOutsideTrack(sensorX, sensorY) || hitsAnyTrail(sensorX, sensorY, p.id)) {
+          p.alive = false;
+          lapChanged = true;
+        } else {
+          p.trail.push({ x: p.x, y: p.y, t: now });
+          aliveCount++;
+        }
+      }
+
+      if (lapChanged) {
+        updatePlayersUI(players, targetLaps);
+      }
+
+      if (players[myId]) {
+        updateTelemetryUI(players[myId]);
+      }
+
+      renderScene();
+
+      if (isNetwork) {
+        const snapshot = {};
+        for (const id in players) {
+          const p = players[id];
+          snapshot[id] = {
+            x: p.x,
+            y: p.y,
+            angle: p.angle,
+            alive: p.alive,
+            color: p.color,
+            colorName: p.colorName,
+            isBot: p.isBot,
+            id: p.id,
+            laps: p.laps,
+            boostLeft: p.boostLeft,
+            boostLocked: p.boostLocked,
+            boostUsedTotal: p.boostUsedTotal,
+            brakeLeft: p.brakeLeft,
+            brakeLocked: p.brakeLocked,
+            brakeUsedTotal: p.brakeUsedTotal,
+            trail: p.trail.map(pt => ({ x: Math.round(pt.x), y: Math.round(pt.y) }))
+          };
+        }
+        broadcast({ type: 'state', snapshot, targetLaps, lapChanged });
+      }
+
+      // Wyścig kończy się przed metą TYLKO wtedy, gdy wszyscy gracze się rozbiją (aliveCount === 0)
+      if (aliveCount === 0) {
+        finishRace(null, 'wszyscy rozbici', isNetwork);
+      }
+    }
+
+    // --- RENDEROWANIE KLATKI ---
+    function renderScene(remoteSnapshot = null) {
+      drawTrack();
+      const source = remoteSnapshot || players;
+
+      for (const id in source) {
+        const p = source[id];
+
+        if (p.trail && p.trail.length > 1) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+
+          const len = p.trail.length;
+          const third = Math.max(1, Math.floor(len / 3));
+
+          for (let part = 0; part < 3; part++) {
+            const startIdx = part * third;
+            const endIdx = part === 2 ? len - 1 : Math.min(len - 1, (part + 1) * third);
+            if (startIdx >= endIdx) continue;
+
+            ctx.globalAlpha = 0.25 + part * 0.37;
+            ctx.lineWidth = 2.5 + part * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(p.trail[startIdx].x, p.trail[startIdx].y);
+            for (let i = startIdx + 1; i <= endIdx; i++) {
+              ctx.lineTo(p.trail[i].x, p.trail[i].y);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (p.alive) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 6, 3.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.fill();
+        }
+      }
+    }
+
+    // --- SIEĆ P2P (PEERJS) ---
+    function broadcast(msg) {
+      clientConns.forEach(c => { if (c.open) c.send(msg); });
+    }
+
+    function broadcastLobby() {
+      updatePlayersUI(players, getTargetLaps());
+      broadcast({ type: 'lobby', players, targetLaps: getTargetLaps() });
+      statusText.textContent = `W pokoju: ${Object.keys(players).length}/8 graczy.`;
+    }
+
+    function initPeerOnline() {
+      if (typeof Peer === 'undefined') return;
+
+      if (isHost) {
+        const roomCode = 'ZUZEL-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+        peer = new Peer(roomCode);
+
+        peer.on('open', id => {
+          myId = id;
+          const joinUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
+          shareLinkInput.value = joinUrl;
+          startBtn.style.display = 'inline-block';
+
+          if (!localMode) {
+            players[id] = createPlayerObj(id, 0, false);
+            updatePlayersUI(players, getTargetLaps());
+            statusText.textContent = 'Pokój online gotowy! Ustaw okrążenia, wyślij link lub kliknij GRA LOKALNA.';
+          }
+        });
+
+        peer.on('connection', conn => {
+          conn.on('open', () => {
+            if (localMode) {
+              localMode = false;
+              players = {};
+              players[myId] = createPlayerObj(myId, 0, false);
+            }
+            const currentCount = Object.keys(players).length;
+            if (currentCount >= MAX_PLAYERS) {
+              conn.send({ type: 'full' });
+              setTimeout(() => conn.close(), 300);
+              return;
+            }
+            clientConns.push(conn);
+            const usedColors = new Set(Object.values(players).map(p => p.colorIndex));
+            let freeIdx = 0;
+            while (usedColors.has(freeIdx) && freeIdx < MAX_PLAYERS) freeIdx++;
+
+            players[conn.peer] = createPlayerObj(conn.peer, freeIdx, false);
+            broadcastLobby();
+          });
+
+          conn.on('data', data => {
+            if (data.type === 'controls' && players[conn.peer]) {
+              players[conn.peer].steer = data.steer;
+              players[conn.peer].throttle = data.throttle;
+            }
+          });
+
+          conn.on('close', () => {
+            delete players[conn.peer];
+            clientConns = clientConns.filter(c => c.peer !== conn.peer);
+            broadcastLobby();
+          });
+        });
+      } else {
+        lapsInput.disabled = true;
+        shareLinkInput.value = window.location.href;
+        peer = new Peer();
+
+        peer.on('open', id => {
+          myId = id;
+          statusText.textContent = 'Łączenie z pokojem Hosta...';
+          hostConn = peer.connect(roomParam, { reliable: true });
+
+          hostConn.on('open', () => {
+            statusText.textContent = 'Połączono! Czekaj aż Host uruchomi wyścig.';
+          });
+
+          hostConn.on('data', data => {
+            if (data.type === 'full') {
+              statusText.textContent = 'Pokój jest pełny (maks. 8 graczy).';
+            } else if (data.type === 'lobby') {
+              targetLaps = data.targetLaps || 3;
+              lapsInput.value = targetLaps;
+              updatePlayersUI(data.players, targetLaps);
+              statusText.textContent = `W pokoju: ${Object.keys(data.players).length}/8 graczy (dystans: ${targetLaps} okr.).`;
+            } else if (data.type === 'start') {
+              targetLaps = data.targetLaps || 3;
+              lapsInput.value = targetLaps;
+              raceRunning = true;
+              updatePlayersUI(data.players, targetLaps);
+              if (data.players[myId]) updateTelemetryUI(data.players[myId]);
+              statusText.textContent = `WYŚCIG NA ${targetLaps} OKRĄŻENIA! W/↑ = Gaz | S/↓ = Hamulec | A/← = Lewo | D/→ = Prawo`;
+            } else if (data.type === 'state') {
+              renderScene(data.snapshot);
+              if (data.snapshot[myId]) updateTelemetryUI(data.snapshot[myId]);
+              if (data.lapChanged) {
+                updatePlayersUI(data.snapshot, data.targetLaps || targetLaps);
+              }
+            } else if (data.type === 'gameOver') {
+              raceRunning = false;
+              statusText.textContent = data.winner
+                ? `Koniec wyścigu (${data.reason})! Wygrywa: ${data.winner}`
+                : 'Wszyscy rozbici przed metą!';
+            }
+          });
+        });
+      }
+    }
+
+    // --- OBSŁUGA KLAWIATURY (W/↑ = GAZ, S/↓ = HAMULEC, A/← = LEWO, D/→ = PRAWO) ---
+    const keyState = { left: false, right: false, boost: false, brake: false };
+
+    function syncMyControls() {
+      const steer = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0);
+      const throttle = (keyState.boost ? 1 : 0) - (keyState.brake ? 1 : 0);
+
+      if (localMode || isHost) {
+        if (players[myId]) {
+          players[myId].steer = steer;
+          players[myId].throttle = throttle;
+        }
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: 'controls', steer, throttle });
+      }
+    }
+
+    window.addEventListener('keydown', e => {
+      if (document.activeElement === lapsInput) return;
+
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { keyState.left = true; syncMyControls(); }
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') { keyState.right = true; syncMyControls(); }
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') { keyState.boost = true; syncMyControls(); }
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') { keyState.brake = true; syncMyControls(); }
+      if (e.code === 'Space' && !raceRunning && localMode) {
+        e.preventDefault();
+        startLocalDemo();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { keyState.left = false; syncMyControls(); }
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') { keyState.right = false; syncMyControls(); }
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') { keyState.boost = false; syncMyControls(); }
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') { keyState.brake = false; syncMyControls(); }
+    });
+
+    lapsInput.addEventListener('change', () => {
+      lapsInput.value = getTargetLaps();
+      if (isHost && !localMode && Object.keys(players).length > 0) {
+        broadcastLobby();
+      }
+    });
+
+    // Dotykowe sterowanie na telefonach
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touchX = e.touches[0].clientX - rect.left;
+      keyState.left = touchX < rect.width / 2;
+      keyState.right = touchX >= rect.width / 2;
+      syncMyControls();
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      keyState.left = false;
+      keyState.right = false;
+      syncMyControls();
+    });
+
+    const touchBoostBtn = document.getElementById('touchBoost');
+    const touchBrakeBtn = document.getElementById('touchBrake');
+    touchBoostBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.boost = true; syncMyControls(); });
+    touchBoostBtn.addEventListener('touchend', () => { keyState.boost = false; syncMyControls(); });
+    touchBrakeBtn.addEventListener('touchstart', e => { e.preventDefault(); keyState.brake = true; syncMyControls(); });
+    touchBrakeBtn.addEventListener('touchend', () => { keyState.brake = false; syncMyControls(); });
+
+    localBtn.addEventListener('click', startLocalDemo);
+    startBtn.addEventListener('click', () => {
+      localMode = false;
+      runRaceSimulation(true);
+    });
+    copyBtn.addEventListener('click', () => {
+      if (!shareLinkInput.value) return;
+      shareLinkInput.select();
+      navigator.clipboard.writeText(shareLinkInput.value);
+      statusText.textContent = 'Skopiowano link do schowka!';
+    });
+
+    // Start
+    drawTrack();
+
+    if (!isFileProtocol) {
+      const peerScript = document.createElement('script');
+      peerScript.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+      peerScript.onload = initPeerOnline;
+      document.body.appendChild(peerScript);
+    } else {
+      shareLinkInput.placeholder = 'Dostępne po wrzuceniu na GitHub Pages';
+    }
+  </script>
+</body>
+</html>
